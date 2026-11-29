@@ -1618,6 +1618,7 @@ CREATE TABLE `terminal_productivity_profiles` (
   `fixed_overhead_minutes` int NOT NULL,
   `valid_from` date NOT NULL,
   `valid_to` date DEFAULT NULL,
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT 'Version token for the 409 check (microseconds)',
   PRIMARY KEY (`id`),
   KEY `fk_tpp_terminal` (`terminal_id`,`terminal_type`),
   KEY `fk_tpp_vtype` (`vessel_type_id`),
