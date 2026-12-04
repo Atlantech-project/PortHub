@@ -271,7 +271,7 @@ One private channel per user, `private-user.{user_id}`, with two types: `TASK_UP
 | Owner | AI Team (JSON Schema) · Backend Team (sending with RPUSH) |
 | Reviewers | Backend Team · AI Team |
 | Output | `contracts/ai/envelope.schema.json` |
-| Status | Approved v1.0 · 2026-10-30 on Backend Team sign-off (DEC-04). Consolidates the envelope rules already approved in CT-09 to CT-14 and CT-16 |
+| Status | Approved v1.0.1 · 2026-11-30 (Redis database 0 for the queues, P3-I1) · v1.0 · 2026-10-30 on Backend Team sign-off (DEC-04). Consolidates the envelope rules already approved in CT-09 to CT-14 and CT-16 |
 
 The envelope is the outer JSON message for every job the Backend sends to an AI worker. Each job type's payload has its own schema (C-01 to C-05); this contract covers everything around it. The completion message going the other way is C-06 (CT-14).
 
@@ -279,6 +279,7 @@ The envelope is the outer JSON message for every job the Backend sends to an AI 
 
 - **Format:** one UTF-8 JSON object per Redis list element. No Laravel job classes, no PHP serialisation (DEC-04).
 - **Send:** the Backend RPUSHes to an **unprefixed** key (no Laravel Redis prefix). **Receive:** the worker BLPOPs its own queue, so each queue is FIFO.
+- **Database:** every queue in §2, `queue:ai-results` included, is in Redis database **0** (the Backend's `REDIS_AI_DB`, default 0). Workers connect to the same database (v1.0.1, P3-I1).
 - **Time:** every timestamp is ISO 8601 in UTC with `Z` (CT-01).
 
 ### 2. Queues, job types and workers
@@ -414,7 +415,7 @@ All seven fields are required; no other field is allowed (`additionalProperties:
 | Owner | Backend Team (sending) on the AI Team schema |
 | Reviewers | AI Team |
 | Output | `contracts/ai/c01-part1-run.schema.json` |
-| Status | Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-26 (DEC-14) |
+| Status | Approved v1.1.1 · 2026-11-30 (example: `triggered_by_user_id` is `null` for `CUSTOMS_APPROVAL`, as CT-08 §3 says; P3-I1) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-26 (DEC-14) |
 
 ```json
 {
@@ -423,7 +424,7 @@ All seven fields are required; no other field is allowed (`additionalProperties:
   "job_id": "3f6b2c1e-8a1d-4a51-9f1e-2b0c7d9e4a10",
   "run_id": 812,
   "enqueued_at": "2026-11-02T09:15:04Z",
-  "triggered_by_user_id": 41,
+  "triggered_by_user_id": null,
   "payload": { "berthing_request_id": 1550, "reason": "CUSTOMS_APPROVAL" }
 }
 ```
@@ -444,7 +445,7 @@ All seven fields are required; no other field is allowed (`additionalProperties:
 | Owner | Backend Team (sending) on the AI Team schema |
 | Reviewers | AI Team |
 | Output | `contracts/ai/c02-part2-solve.schema.json` (payload only) |
-| Status | **Proposed v1.2 (DEC-28 follow-ups G-11 and G-12; draft 2026-11-08, not approved)** · Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-26 (DEC-15) |
+| Status | Approved v1.2 · 2026-11-30 (DEC-28 follow-ups G-11 and G-12; AI Team approval recorded by the Backend lead, P3-I1) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-26 (DEC-15) |
 | Proposed change | 2026-11-20 · AI-051 · add `PILOT_RANK_LIMIT` and `TUG_COUNT` to the STRUCTURAL `binding_constraints` list (minor change: v1.3, or folded into the pending v1.2 draft at the owner's choice) · Reason: B2 removes a request's candidates when no active pilot's rank may take its LOA (`pilot_rank_limits`) or when fewer eligible tugs are in service than AI-054's minimum (DEC-20); CT-13 already names both codes for overrides, but CT-10's closed list for `NO_FEASIBLE_PLAN` does not, so the reason could not be shown to staff · Evidence: `part2/filter/pairing.py` and `part2/filter/option.py`, tests in `tests/unit/part2/filter/` on branch `feature/AI-051-b2-constraint-filter`; CT-13 STRUCTURAL codes for `OVERRIDE` · Impact: AI-058 (writes `solver_runs.result_detail`; its merge waits for this approval), Backend Team (`NO_FEASIBLE_PLAN` display, P5-M1), Frontend Team (reason labels); no schema change (the payload schemas don't enumerate the codes) · Awaiting: Backend Team (owner), AI Team (reviewer) |
 
 The schema describes the **payload only**. `envelope.schema.json` (CT-08) references it with `if job_type = PART2_SOLVE then payload: { $ref: c02-part2-solve.schema.json }`. C-01, C-03 and C-04 follow the same pattern.
@@ -534,7 +535,7 @@ The schema describes the **payload only**. `envelope.schema.json` (CT-08) refere
 | `FIFO_FALLBACK` | `ERROR` | FIFO plans (`source = FIFO`) for the requests that pass the hard filter. C-06 carries `status = DONE` (plans were written) with the technical reason in `error_category`, while `solver_runs.status` stays `ERROR` (CT-14) |
 | `GENERATION_FAILED` | `ERROR` | None |
 
-- **Per-request `outcome`:** `SOLVED` · `FIFO_FALLBACK` · `NO_FEASIBLE_PLAN` · `NOT_SOLVED` (v1.2). `NOT_SOLVED` marks a request that was left out of the solve and carries `reason_code`; `recommendation_id` is `null`, `options_count` is 0 and `binding_constraints` is empty. The only value of `reason_code` for now is `MISSING_MOVES`: the request has no ACTIVE BAPLIE (for example it was withdrawn after the solve was enqueued), so its moves are NULL and are never guessed (DEC-28). The request stays `ENTRY_WINDOW_CONFIRMED`, and the Backend enqueues it again when a BAPLIE becomes ACTIVE. `reason_code` is present only with `NOT_SOLVED`. Adding a reason code is a minor version change. The names `NOT_SOLVED` and `reason_code` are to be confirmed with the AI Team.
+- **Per-request `outcome`:** `SOLVED` · `FIFO_FALLBACK` · `NO_FEASIBLE_PLAN` · `NOT_SOLVED` (v1.2). `NOT_SOLVED` marks a request that was left out of the solve and carries `reason_code`; `recommendation_id` is `null`, `options_count` is 0 and `binding_constraints` is empty. The only value of `reason_code` for now is `MISSING_MOVES`: the request has no ACTIVE BAPLIE (for example it was withdrawn after the solve was enqueued), so its moves are NULL and are never guessed (DEC-28). The request stays `ENTRY_WINDOW_CONFIRMED`, and the Backend enqueues it again when a BAPLIE becomes ACTIVE. `reason_code` is present only with `NOT_SOLVED`. Adding a reason code is a minor version change.
 - **`options_count`:** 1 to 3 when a recommendation is written, otherwise 0 (DEC-23). Options 2 and 3 are returned only within `solver_option_equivalence_pct` of option 1 (CT-18).
 - **`binding_constraints`:** non-empty only when the per-request outcome is `NO_FEASIBLE_PLAN`. `detail` is an English diagnostic string, at most 255 characters.
   - `kind = "SAFETY"`: `constraint_type_code` is any `constraint_types.code` from the CT-18 seed (for example `MAX_WIND_KN`).
@@ -558,7 +559,7 @@ The schema describes the **payload only**. `envelope.schema.json` (CT-08) refere
 | Owner | Backend Team (sending) on the AI Team schema |
 | Reviewers | AI Team |
 | Output | `contracts/ai/c03-yard.schema.json` (payload only) |
-| Status | **Proposed v1.2 (DEC-29 at slot level, DEC-16 edited in place; draft 2026-11-06, not approved)** · Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-16) |
+| Status | Approved v1.2 · 2026-11-30 (DEC-29 at slot level, DEC-16 edited in place; AI Team approval recorded by the Backend lead, P3-I1) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-16) |
 
 The schema describes the **payload only**. `envelope.schema.json` (CT-08) references it with `if job_type = YARD_PLACEMENT`. The job runs on its own queue, **`queue:yard`**, served by a separate worker process (own DB account and grants per DEC-08, own heartbeat).
 
@@ -670,8 +671,8 @@ CREATE TABLE `yard_runs` (
 }
 ```
 
-- **`unplaced[].reason_code`** (closed list for v1): `NO_REEFER_CAPACITY` · `NO_DG_ZONE` · `NO_OOG_ZONE` · `NO_CAPACITY` · `NO_SLOT_OF_LENGTH` · `STACK_HEIGHT_REACHED` (the last two are v1.2; names to confirm with the AI Team). `no_rehandle_count` replaces `preferred_zone_count` (v1.2; name to confirm with the AI Team).
-- **`placements[]`** (optional, v1.2, DEC-29 rule 10): one entry per placed container for evaluation: `manifest_entry_id`, `departure_at` (UTC, null when unknown), `departure_source` (`ONWARD_PLAN` · `ONWARD_REQUEST_ETA` · `ONWARD_BAPLIE_ETA` · `IMPORT_DWELL` · `UNKNOWN`, matching DEC-29 rule 2; names to confirm with the AI Team) and `expected_rehandles`. It stays in `yard_runs.result_detail`, which the Backend never edits, so the history of every run is kept even when `yard_placement_items` is deleted on regeneration. The Backend does not read it and does not return it in list calls.
+- **`unplaced[].reason_code`** (closed list for v1): `NO_REEFER_CAPACITY` · `NO_DG_ZONE` · `NO_OOG_ZONE` · `NO_CAPACITY` · `NO_SLOT_OF_LENGTH` · `STACK_HEIGHT_REACHED` (the last two are v1.2). `no_rehandle_count` replaces `preferred_zone_count` (v1.2).
+- **`placements[]`** (optional, v1.2, DEC-29 rule 10): one entry per placed container for evaluation: `manifest_entry_id`, `departure_at` (UTC, null when unknown), `departure_source` (`ONWARD_PLAN` · `ONWARD_REQUEST_ETA` · `ONWARD_BAPLIE_ETA` · `IMPORT_DWELL` · `UNKNOWN`, matching DEC-29 rule 2) and `expected_rehandles`. It stays in `yard_runs.result_detail`, which the Backend never edits, so the history of every run is kept even when `yard_placement_items` is deleted on regeneration. The Backend does not read it and does not return it in list calls.
 - **`failure_reason`:** `{ "error_category": "...", "message": "..." }`, same shape as C-02, non-null only when the run is FAILED. `terminal_recommendations.failure_reason` holds `"<ERROR_CATEGORY>: <message>"` truncated to 500 characters.
 - **`error_category`** for yard: `INVALID_ENVELOPE` · `PRECONDITION_FAILED` · `CONFIGURATION_ERROR` (no container yard, no active slots or no active rationale template) · `DATA_UNAVAILABLE` · `INFEASIBLE` · `TIMEOUT` · `INTERNAL_ERROR`. `SOLVER_ERROR` is not used.
 
@@ -1176,7 +1177,7 @@ Workers treat an unknown ENUM value they read as a warning and skip the row; the
 | Owner | AI Team (`seed-spec.json`) · Backend Team (`reference-seed.json`, seeders) |
 | Reviewers | Backend Team · AI Team (codes it depends on) |
 | Output | `contracts/ai/seed-spec.json` · `contracts/db/reference-seed.json` |
-| Status | Approved v1.1 · 2026-11-04 (DEC-59; AI Team approval reported by Marwan) · Approved v1.0 · 2026-10-27 (DEC-12 · DEC-23). Values marked ⟨AI⟩ arrive with the `seed-spec.json` PR |
+| Status | Approved v1.2 · 2026-12-04 (DEC-61 yard zone type `EMPTY`; DEC-62 two berthing `port_settings` keys; approved by the Backend lead, AI Team review pending) · Approved v1.1 · 2026-11-04 (DEC-59; AI Team approval reported by Marwan) · Approved v1.0 · 2026-10-27 (DEC-12 · DEC-23). Values marked ⟨AI⟩ arrive with the `seed-spec.json` PR. [`ai/seed-spec.json`](ai/seed-spec.json) `spec_version` 1.0 published 2026-12-04 as a partial delivery (AI-009); what is still missing is listed in §7 |
 
 **1. Scope.**
 
@@ -1217,7 +1218,7 @@ Workers treat an unknown ENUM value they read as a warning and skip the row; the
 
 - `min` / `max` are optional and omitted for `STRING`, `JSON` and `BOOL`. They are stored in `port_settings.min_value` and `max_value` (added by P1-B6).
 - A `CHAMPION` row must carry `deployed_at` (schema check).
-- `reference-seed.json` uses the same format, with its rows in [`db/reference-seed.json`](db/reference-seed.json). Its Backend keys are `reminder_lead_minutes` and `min_app_version`. The delay threshold keys are added when DEC-30 gives the numbers (DEC-09).
+- `reference-seed.json` uses the same format, with its rows in [`db/reference-seed.json`](db/reference-seed.json). Its Backend keys are `reminder_lead_minutes`, `min_app_version`, `berthing_same_call_window_hours` (INT, 48, min 1, max 168) and `berthing_eta_past_tolerance_hours` (INT, 6, min 0, max 72). The delay threshold keys are added when DEC-30 gives the numbers (DEC-09).
 - `ml_model_versions` is seeded because `solver_run_model_versions` needs an existing version and `w_part3` cannot insert versions in the MVP (DEC-08). A model with no CHAMPION at go-live has no row; the worker uses the CT-10 fallback.
 
 **3. Seeding rules (Backend).**
@@ -1259,6 +1260,18 @@ Workers treat an unknown ENUM value they read as a warning and skip the row; the
 **6. Rationale rendering.** The worker writes `rationale_template_id` (a specific code + version row) and `rationale_params` (JSON placeholder values) on `recommendation_options` / `terminal_recommendations`. The Backend renders `template_text` of that version at display time (translation-ready, old recommendations keep their wording). Placeholders: `{vessel}` · `{berth}` · `{terminal}` · `{etb}` (UTC, converted by the Backend) · `{waiting_minutes}` · `{delta_minutes}` · `{tug_count}` · `{window_start}` · `{window_end}` · `{constraint}` · `{value}` · `{limit}` · `{unit}`. A placeholder outside this list is a seed error. The final list ships with the templates.
 
 **7. Pending from the AI Team (with the `seed-spec.json` PR):** every ⟨AI⟩ value, `run_stale_after_seconds` with its calculation, the full `constraint_types` list (every SAFETY code used in CT-10 and CT-13), the `safety_constraints` defaults from DEC-30, and the models with a CHAMPION at go-live with their `artifact_path`.
+
+**State of `seed-spec.json` 1.0 (2026-12-04, partial delivery, AI-009).** All seven sections are present. The rows below are the ones delivered; the Backend seeds them by the rules in §3. Each missing item is added later as new rows in an existing section, a minor version (1.x). Rows already delivered are never changed, because §3 upserts them by code.
+
+| Section | Delivered in 1.0 | Still missing |
+| --- | --- | --- |
+| `constraint_types` | `MAX_WIND_KN` · `MIN_UKC_M` · `MAX_WAVE_HEIGHT_M` | Gust (hard-limit flag), visibility (code and unit), tide/surge limit for A4, any `VESSEL_SAFETY` code (Marine Safety Officer · AI Team); tug codes (DEC-20) |
+| `safety_constraints` | none | Port-wide defaults: DEC-30 (Open), values signed off by the Marine Safety Officer. Until then the Marine Safety Officer enters limits on P-59 |
+| `objective_terms` | `WAITING_TIME` · `RESOURCE_COST` | Only if DEC-22 adds a term |
+| `rationale_templates` | none | DEC-20, DEC-21, DEC-22, DEC-28 and a domain review |
+| `ml_models` | `M2_SERVICE_TIME` · `M3_DEMAND_FORECAST` · `M4_DELAY_RISK` | `FORECAST_BIAS_CORRECTION` (C4 method undecided) |
+| `ml_model_versions` | none | No model has a CHAMPION at go-live; workers use the CT-10 fallback |
+| `port_settings` | the nine keys with a value in §4 | `weather_pull_hours` · `tide_horizon_days` · the four DEC-24 keys · `run_stale_after_seconds` · `part3_evaluation_cron` (DEC-31) · `drift_psi_threshold` / `drift_mae_threshold` (DEC-30) |
 
 ---
 
