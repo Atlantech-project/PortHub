@@ -78,6 +78,7 @@ This file lists every decision that must be closed before implementation, every 
 | DEC-58 | Field task details from the CT-07 Mobile review | Backend Team | Closed | — |
 | DEC-59 | `port_settings` min and max, and CHAMPION `deployed_at` | Backend Team | Closed | Sprint 2 |
 | DEC-60 | Mobile sign-in from a revoked device | Backend Team | Closed | P1-C3 |
+| DEC-xx | Z0 and provenance of a tide constituent set (proposed; ID to be assigned by the Leads Council) | AI Team | Open | With DEC-27 |
 
 ## Backend–AI integration decisions
 
@@ -1688,6 +1689,51 @@ Weekday and month are not inputs: the weekday effect is small (Sunday ≈ 7 % lo
 2. A web version of My Tasks.
 
 **Recommendation.** Option 1.
+
+### DEC-xx · Z0 and provenance of a tide constituent set
+
+| | |
+| --- | --- |
+| Source | AI-021 · P2-F5 (project-backend#91, tide seeder file) · CT-17 · `contracts/db/schema.sql` (`tide_constituent_sets`, `tide_constituents`, `tide_prediction_points`) |
+| Owner | AI Team |
+| Status | Open. Proposed by the AI Team on 2026-12-04; the ID is assigned by the Leads Council |
+| Closing task | DEC-xx · with DEC-27 |
+| Affects | AI-021 · AI-042 · P2-F5 |
+| Decision | ______ |
+
+<div dir="rtl">
+
+**القصة.** الثوابت الفلكية بتدّينا المد حوالين متوسط سطح البحر. بس الجدول بيخزن الارتفاع فوق الـ datum (LAT). يعني لازم نزود Z0، وهو مستوى متوسط سطح البحر فوق الـ datum. الجدول مفيهوش مكان لـ Z0. ولو حطيناه صف في `tide_constituents` الـ CHECK هيرفضه، لأن السرعة لازم تكون أكبر من صفر. ولو نسينا Z0، كل التنبؤات هتبعد عن الحقيقة بمقدار Z0، وحساب العمق تحت السفينة (UKC) هيبقى غلط.
+
+</div>
+
+**Topic.** Harmonic constants give the tide around mean sea level. `tide_prediction_points.height` is metres above `datum_reference` (LAT, DEC-27). So A2 must add Z0, the height of mean sea level above the datum. Today:
+
+- `tide_constituent_sets` has no column for Z0.
+- A `Z0` row in `tide_constituents` is refused: `chk_tc_values` requires `speed_deg_per_hour > 0`.
+- AI-021 must record the source, licence, datum and epoch of the set. There is no column for the source, licence or epoch.
+- The phase convention of `phase_lag` is not written down.
+
+**Options:**
+
+1. Add five columns to `tide_constituent_sets`:
+
+   | Column | Type | Meaning |
+   | --- | --- | --- |
+   | `z0_above_datum` | `decimal(6,3) NOT NULL` | Mean sea level above `datum_reference`, metres |
+   | `phase_convention` | `varchar(20) NOT NULL` | Convention of `tide_constituents.phase_lag`, e.g. `GREENWICH_UTC` |
+   | `source` | `varchar(255) NOT NULL` | Who published the constants |
+   | `licence` | `varchar(255) NULL` | Licence of the published constants |
+   | `epoch` | `varchar(60) NULL` | Epoch or analysis period of the constants |
+
+   A2 reads Z0 and the convention from the active set. The set carries its own provenance.
+2. Keep these fields only in the seeder file and in the AI-021 validation report. No schema change. A2 gets Z0 from outside the database, and the active set does not show where it came from.
+
+**Seeder file.** With either option, the Backend seeder JSON (`database/seeders/data/tide-constituent-set.json`) carries `z0_above_datum`, `phase_convention`, `source`, `licence` and `epoch`, next to `version_label`, `datum_reference`, `valid_from` and `constituents`.
+
+**Phase convention.** `phase_lag` is the Greenwich phase lag referred to UTC, in degrees. The AI Team converts any other published form before it writes the file.
+
+**Recommendation.** Option 1. After the decision, the AI Team opens an `ai-request` issue in `project-backend` (CT-17 §6); the Backend writes the migration and regenerates `schema.sql`.
 
 
 ## Closed items (for reference)
