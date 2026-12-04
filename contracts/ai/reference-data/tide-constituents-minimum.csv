@@ -1,0 +1,6 @@
+version_label,datum_reference,constituent_code,amplitude_m,phase_lag_deg,speed_deg_per_hour,source,is_synthetic
+MIN-LAT-V1,LAT,M2,0.1500,0.000,28.984104,"CT-25 Minimum Scale Harmonic Tide Fixture",true
+MIN-LAT-V1,LAT,S2,0.0800,30.000,30.000000,"CT-25 Minimum Scale Harmonic Tide Fixture",true
+MIN-LAT-V1,LAT,N2,0.0300,60.000,28.439730,"CT-25 Minimum Scale Harmonic Tide Fixture",true
+MIN-LAT-V1,LAT,K1,0.0400,90.000,15.041069,"CT-25 Minimum Scale Harmonic Tide Fixture",true
+MIN-LAT-V1,LAT,O1,0.0300,120.000,13.943036,"CT-25 Minimum Scale Harmonic Tide Fixture",true
