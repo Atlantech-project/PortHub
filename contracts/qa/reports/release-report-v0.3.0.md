@@ -2,7 +2,7 @@
 
 - **Release:** v0.3.0 (Combined Sprint 2 + Sprint 3 / FRR 2 + FRR 3)
 - **Task IDs:** QA-RT2 + QA-RT3 (supersedes standalone v0.2.0 report in PR #55 per combined release policy)
-- **Test Date:** 2026-11-26
+- **Test Date:** 2026-12-04
 - **Tested On Branch:** develop / release (Pre-release verification across all 5 repositories)
 - **QA Lead:** Ma7moudWageeh
 
@@ -12,11 +12,11 @@
 
 | Repository | `origin/release` SHA | `origin/develop` (or `main`) SHA | `develop` Ahead of `release` | Open `develop -> release` PRs | Release Readiness Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `project-backend` | `5d5e1d69` (`5d5e1d699b67a21624c86c8c787fc5635c197d81`) | `a3e2e441` (`a3e2e441680652da8d040f4a3968bc26e4269bbf`) | 420 commits (0 behind) | None (0) | **PENDING RELEASE MERGE** (needs `develop -> release` PR; PR #76 P2-F2 also open on `develop`) |
-| `project-frontend` | `61bef841` (`61bef8414993afe4c950dd38efa1145667f9744a`) | `f1157c94` (`f1157c94e32f3afe887b72667f7eacff6913afb3`) | 2 commits (`CT-26` defect template only; PR #45 merged Sprints 2+3) | None (PR #45 already merged) | **READY ON RELEASE** |
-| `project-mobile` | `4beababb` (`4beababb0c79dc31aa86c1b8a39e74c82bbbed7f`) | `f19c335b` (`f19c335b12f9994757f61f071f8bdcda55591586`) | 30 commits (0 behind) | None (0) | **PENDING RELEASE MERGE** (needs `develop -> release` PR; QA PR #9 open on `develop`) |
+| `project-backend` | `5d5e1d69` (`5d5e1d699b67a21624c86c8c787fc5635c197d81`) | `d589ce8c` (`d589ce8cb5f3c4b1ee801c94b18592b2b2b950ce`) | 634 commits (0 behind) | None (0) | **PENDING RELEASE MERGE** (needs `develop -> release` PR; PR #95 P3-G3 open on `develop`) |
+| `project-frontend` | `98ddfbfa` (`98ddfbfa8a8f13dd723d9a1ad84ce0d6f606f05d`) | `b0a057fd` (`b0a057fd8706212740c99f513fa240f24c2bd7ac`) | 2 commits, 7 behind (PR #48 merged `develop -> release`) | None (PR #45 and PR #48 merged) | **READY ON RELEASE** |
+| `project-mobile` | `4beababb` (`4beababb0c79dc31aa86c1b8a39e74c82bbbed7f`) | `fe2335ad` (`fe2335ade371667eb8fbaa8ff77962203cf76132`) | 36 commits (0 behind) | None (0) | **PENDING RELEASE MERGE** (needs `develop -> release` PR; QA PR #9 open on `develop`) |
 | `project-ai` | `eb74c850` (`eb74c850392a845913003cac6db3fffa9fe6c86d`) | `6fb26c4e` (`6fb26c4e4f1fcde67960cdcbb665f86c5108f546`) | 179 commits (0 behind) | None (0) | **PENDING RELEASE MERGE** (needs `develop -> release` PR) |
-| `PortHub` | N/A (`main` base) | `faa7f241` (`faa7f2412c155e42be82604f1eb138250bc1e949`) | N/A | N/A | **CONTRACTS & QA READY** (incorporates PR #56 QA-TC3 alignment) |
+| `PortHub` | N/A (`main` base) | `2c384272` (`2c384272fc20d8cb2a0a01aefa5e2657dbe16fb6`) | N/A | N/A | **CONTRACTS & QA READY** (incorporates PR #56 QA-TC3 alignment) |
 
 ---
 
@@ -62,10 +62,10 @@ During the Sprint 3 audit against `project-backend` (`origin/develop`, PR #76 `P
 - **Code Defects:** None (0 open defect issues with `severity:blocker` logged).
 - **Release Gate Blockers (Pending `develop -> release` Merges):**
   Three of the four implementation repositories have NOT yet opened or merged their `develop -> release` Pull Requests for Sprint 2 + Sprint 3 (`v0.3.0`):
-  1. `project-backend`: `origin/develop` (`a3e2e44`) is 420 commits ahead of `origin/release` (`5d5e1d6`), with 0 PRs targeting `release`. Additionally, `P2-F2` (`feature/P2-F2-terminals-berths` PR #76) is still open against `develop`.
-  2. `project-mobile`: `origin/develop` (`f19c335`) is 30 commits ahead of `origin/release` (`4beabab`), with 0 PRs targeting `release`.
-  3. `project-ai`: `origin/develop` (`6fb26c4`) is 179 commits ahead of `origin/release` (`eb74c85`), with 0 PRs targeting `release`.
-  - Note: Only `project-frontend` has merged Sprint 2 and Sprint 3 changes onto `release` (PR #45, `61bef84`).
+  1. `project-backend`: `origin/develop` (`d589ce8c`) is 634 commits ahead of `origin/release` (`5d5e1d69`), with 0 PRs targeting `release`. Additionally, `P3-G3` (PR #95) is open against `develop`.
+  2. `project-mobile`: `origin/develop` (`fe2335ad`) is 36 commits ahead of `origin/release` (`4beababb`), with 0 PRs targeting `release`.
+  3. `project-ai`: `origin/develop` (`6fb26c4e`) is 179 commits ahead of `origin/release` (`eb74c850`), with 0 PRs targeting `release`.
+  - Note: `project-frontend` has merged Sprint 2 and Sprint 3 changes onto `release` (PR #45 and PR #48, `98ddfbfa`).
 
 ---
 
@@ -82,4 +82,4 @@ Notes:
 
 ## 6. Sign-off
 
-QA Team (Ma7moudWageeh), 2026-11-26
+QA Team (Ma7moudWageeh), 2026-12-04
