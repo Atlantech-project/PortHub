@@ -1,0 +1,13 @@
+tug_code,name,tug_power,tug_power_unit,status,source,is_synthetic
+TUG-DAM-01,Damietta 1,55.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory",false
+TUG-DAM-02,Damietta 2,55.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory",false
+TUG-DAM-03,Damietta 3,60.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory",false
+TUG-DAM-04,Damietta 4,60.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory",false
+TUG-DAM-05,Damietta 5,70.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory",false
+TUG-DAM-06,Damietta 6,70.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory",false
+TUG-DAM-07,Nile Star,45.0,BOLLARD_PULL_TONNES,AVAILABLE,"Synthetic operational gap-fill fleet record",true
+TUG-DAM-08,Nile Giant,45.0,BOLLARD_PULL_TONNES,AVAILABLE,"Synthetic operational gap-fill fleet record",true
+TUG-DAM-09,Delta Pusher,70.0,BOLLARD_PULL_TONNES,AVAILABLE,"Synthetic operational gap-fill fleet record",true
+TUG-DAM-10,Delta Fighter,70.0,BOLLARD_PULL_TONNES,AVAILABLE,"Synthetic operational gap-fill fleet record",true
+TUG-DAM-11,Port Said 7,50.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory (Joint Support Unit)",false
+TUG-DAM-12,Port Said 9,50.0,BOLLARD_PULL_TONNES,AVAILABLE,"Damietta Port Authority Marine Fleet Directory (Joint Support Unit)",false

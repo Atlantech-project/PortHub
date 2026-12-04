@@ -1,0 +1,9 @@
+terminal_code,terminal_name,terminal_type,berth_count,is_active,source,is_synthetic
+DCT,Damietta Container and Cargo Handling Co. (DCHC) Terminal,CONTAINER,6,true,"Damietta Port Authority Official Terminal Directory (dpa.gov.eg)",false
+DGT,Damietta General Cargo Terminal 1,NON_CONTAINER,8,true,"Damietta Port Authority Official Terminal Directory (dpa.gov.eg)",false
+DBT,Damietta Dry Bulk and Cement Terminal,NON_CONTAINER,6,true,"Damietta Port Authority Official Terminal Directory (dpa.gov.eg)",false
+DLT,Damietta Liquid Bulk and Petrochemical Terminal,NON_CONTAINER,4,true,"Damietta Port Authority Official Terminal Directory (dpa.gov.eg)",false
+DGC2,Damietta General Cargo Expansion Quay,NON_CONTAINER,4,true,"Ministry of Transport Egypt Port Asset Registry",false
+DRT,Damietta Ro-Ro and Vehicle Terminal,NON_CONTAINER,2,true,"Damietta Port Authority Official Terminal Directory (dpa.gov.eg)",false
+DGT3,Damietta Grain and Silos Terminal,NON_CONTAINER,3,true,"Damietta Port Authority Official Terminal Directory (dpa.gov.eg)",false
+DMT,Tahya Misr Multipurpose Terminal (Container and General Cargo),CONTAINER,3,true,"Ministry of Transport Egypt / Damietta Port Authority Tahya Misr Project",false
