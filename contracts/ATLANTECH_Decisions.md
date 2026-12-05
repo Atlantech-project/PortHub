@@ -1,6 +1,6 @@
 # ATLANTECH — Decisions, Conflicts and Open Points
 
-This file lists every decision that must be closed before implementation, every conflict between the source documents, and every open point. Each item has a fixed ID from `DEC-01` to `DEC-62`.
+This file lists every decision that must be closed before implementation, every conflict between the source documents, and every open point. Each item has a fixed ID from `DEC-01` to `DEC-63`.
 
 - **Closing task:** has the same ID as the item and belongs to the owner team. It sits in the sprint where the first task that needs the decision starts, and is closed at that sprint's FRR or earlier.
 - **Status:** `Open` needs a decision by its closing sprint. `Closed` is already settled and kept for reference.
@@ -58,7 +58,7 @@ This file lists every decision that must be closed before implementation, every 
 | DEC-38 | Where to activate the tide constituent set | UI/UX Team | Closed | Sprint 3 |
 | DEC-39 | CT Supervisor status list | Backend Team | Closed | Sprint 6 |
 | DEC-40 | Mobile Acknowledge event type and payload | Backend Team | Closed | Sprint 6 |
-| DEC-41 | Automatic sync right after saving an event while online | Mobile Team | Open | Sprint 4 |
+| DEC-41 | Automatic sync right after saving an event while online | Mobile Team | Closed | Sprint 4 |
 | DEC-42 | Staff pages on the tablet and a provisioning screen | Leads Council | Closed | Sprint 2 |
 | DEC-43 | Recommendation confidence field on P-38 | AI Team | Open | Sprint 6 |
 | DEC-44 | Storing the clock-skew review note | Backend Team | Closed | Sprint 6 |
@@ -80,6 +80,7 @@ This file lists every decision that must be closed before implementation, every 
 | DEC-60 | Mobile sign-in from a revoked device | Backend Team | Closed | P1-C3 |
 | DEC-61 | Yard zone type `EMPTY` | Backend Team | Closed | P2-F4 |
 | DEC-62 | Berthing request limits as Backend `port_settings` keys | Backend Team | Closed | P3-G1 |
+| DEC-63 | Server log of mobile sync events and event history by period | Backend Team | Open | P5-O2 |
 
 ## Backend–AI integration decisions
 
@@ -1491,10 +1492,10 @@ Weekday and month are not inputs: the weekday effect is small (Sunday ≈ 7 % lo
 | --- | --- |
 | Source | Flutter F4 (suggested) |
 | Owner | Mobile Team |
-| Status | Open |
+| Status | Closed |
 | Closing task | DEC-41 · Sprint 4 |
 | Affects | MB-F4A |
-| Decision | ______ |
+| Decision | Closed (2026-12-04, Mobile Team): Option 1. When the app is online, it starts a sync cycle right after an event is saved in the Outbox. Pending events are also sent when the connection comes back, at app start, and every 30 s while any are left. Built in MB-F4A (mobile commit 44b7693). |
 
 <div dir="rtl">
 
@@ -1994,6 +1995,33 @@ Weekday and month are not inputs: the weekday effect is small (Sunday ≈ 7 % lo
 2. Constants in the code.
 
 **Recommendation.** Option 1.
+
+### DEC-63 · Server log of mobile sync events and event history by period
+
+| | |
+| --- | --- |
+| Source | CT-07 · FR-MB-02 · FR-EX-06 · Mobile Team request (MB-F4A, MB-P56), 2026-12-04 |
+| Owner | Backend Team |
+| Status | Open |
+| Closing task | P5-O2 |
+| Affects | CT-07 (v1.2) · CT-17 (new table `sync_event_logs`) · P5-O2 · MB-P56 · FR-MB-02 |
+| Decision | |
+
+<div dir="rtl">
+
+**القصة.** التابلت بيمسح الأحداث اللي خلصت أو اترفضت بعد 30 يوم (FR-MB-02). شاشة P-56 هيبقى فيها فلتر بالشهر، والشهور القديمة لازم تيجي من السيرفر. بس السيرفر بيحفظ الـ status update اللي اتطبق بس في `actual_status_updates`. الـ acknowledgement والحدث المرفوض مالهمش أي صف، مع إن FR-EX-06 بيقول إن الرفض "is logged". ومفيش endpoint بيقرا أحداث قديمة.
+
+</div>
+
+**Topic.** The tablet purges `DONE` and `REJECTED` events after 30 days, and the Mobile Team wants older months from the server. Today the server keeps only applied status updates (`actual_status_updates`); acknowledgements and rejected events leave no row, although FR-EX-06 says a rejection is logged. CT-07 v1.1 has no read endpoint for past events.
+
+**Options:**
+
+1. A Backend-only table `sync_event_logs`: one row per `client_event_id`, written by `POST /api/v1/sync/events` (P5-O2) in the same transaction as the event's effect, holding the first result (`APPLIED`, `DUPLICATE` or `REJECTED`) and `reason_code`. A read endpoint `GET /api/v1/sync/events?from=&to=` returns the caller's own rows. Range at most 31 days, rows kept 12 months, then purged by a scheduled command.
+2. Read history from the existing tables only (`actual_status_updates` and the notification's `acknowledged_at`). No new table, but no rejected events and no `DUPLICATE` rows, so FR-EX-06 is still not met.
+3. No server history: the tablet keeps the 30-day window only.
+
+**Recommendation.** Option 1, with `from` and `to` (the device works out its own month in UTC, so month boundaries follow the device's time zone), CT-01 page pagination, newest first, and a `task` display copy taken from the plan component when the server still has it. CT-07 v1.2 is minor (additive). P5-O2 builds the table, the log write and the read endpoint, and adds the table to CT-17 with its migration. The 12-month retention is the Backend lead's call.
 
 ## AI task decisions
 
