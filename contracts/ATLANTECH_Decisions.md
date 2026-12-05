@@ -58,7 +58,7 @@ This file lists every decision that must be closed before implementation, every 
 | DEC-38 | Where to activate the tide constituent set | UI/UX Team | Closed | Sprint 3 |
 | DEC-39 | CT Supervisor status list | Backend Team | Closed | Sprint 6 |
 | DEC-40 | Mobile Acknowledge event type and payload | Backend Team | Closed | Sprint 6 |
-| DEC-41 | Automatic sync right after saving an event while online | Mobile Team | Open | Sprint 4 |
+| DEC-41 | Automatic sync right after saving an event while online | Mobile Team | Closed | Sprint 4 |
 | DEC-42 | Staff pages on the tablet and a provisioning screen | Leads Council | Closed | Sprint 2 |
 | DEC-43 | Recommendation confidence field on P-38 | AI Team | Open | Sprint 6 |
 | DEC-44 | Storing the clock-skew review note | Backend Team | Closed | Sprint 6 |
@@ -1492,10 +1492,10 @@ Weekday and month are not inputs: the weekday effect is small (Sunday ≈ 7 % lo
 | --- | --- |
 | Source | Flutter F4 (suggested) |
 | Owner | Mobile Team |
-| Status | Open |
+| Status | Closed |
 | Closing task | DEC-41 · Sprint 4 |
 | Affects | MB-F4A |
-| Decision | ______ |
+| Decision | Closed (2026-12-04, Mobile Team): Option 1. When the app is online, it starts a sync cycle right after an event is saved in the Outbox. Pending events are also sent when the connection comes back, at app start, and every 30 s while any are left. Built in MB-F4A (mobile commit 44b7693). |
 
 <div dir="rtl">
 
