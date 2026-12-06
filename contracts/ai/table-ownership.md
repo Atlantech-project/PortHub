@@ -6,14 +6,14 @@
 
 </div>
 
-The output file of **CT-15 · AI result tables and write ownership** (Approved v1.2). One place both teams check before writing to a table.
+The output file of **CT-15 · AI result tables and write ownership** (Proposed v1.2, awaiting AI Team review; Approved v1.1). One place both teams check before writing to a table.
 
 | | |
 | --- | --- |
-| Rights (read, INSERT, UPDATE) | Generated from `project-backend/ATLANTECH/database/grants/workers.sql` at `f94a4cc`: exactly what MySQL enforces (DEC-08) |
-| Who creates rows, what the Backend changes | CT-15 v1.2 table (DEC-64: `vessels.call_sign` left `r_edi`; rows edited by hand to match `workers.sql` on `feature/DEC-64-call-sign-voyage`) |
+| Rights (read, INSERT, UPDATE) | Matches `project-backend/ATLANTECH/database/grants/workers.sql` at `217a633` (develop): exactly what MySQL enforces (DEC-08). There is no generator; every INSERT and UPDATE column list of the role table and section 2 was checked against the grants by a script on 2026-12-06 |
+| Who creates rows, what the Backend changes | CT-15 v1.2 table (Proposed; DEC-64: `vessels.call_sign` left `r_edi`) |
 | Tables | The 92 port tables of CT-17 (`contracts/db/table-names.md`) |
-| Do not edit by hand | Change the grants (backend PR, `ai-impact`) or CT-15 (contract change), then regenerate this file |
+| Do not edit by hand | Change the grants (backend PR, `ai-impact`) or CT-15 (contract change), then update this file and check it against `workers.sql` |
 
 ## Rules
 
