@@ -23,7 +23,7 @@ All contracts are written and approved in **Sprint 1**. Each contract has a task
 | CT-04 | Mobile sign-in and system info | Backend | Mobile | DEC-35 |
 | CT-05 | Web SSE events | Backend | Frontend | DEC-05 |
 | CT-06 | Mobile WebSocket events (Reverb) | Backend | Mobile | — |
-| CT-07 | Mobile sync (Outbox) | Backend | Mobile | DEC-39 · DEC-40 |
+| CT-07 | Mobile sync (Outbox) | Backend | Mobile | DEC-39 · DEC-40 · DEC-63 |
 | CT-08 | AI job envelope | AI (schema) · Backend (sending) | AI workers | DEC-04 |
 | CT-09 | C-01 · Part 1 run | Backend | AI | DEC-14 |
 | CT-10 | C-02 · Part 2 solve | Backend | AI | DEC-15 |
@@ -254,12 +254,12 @@ One private channel per user, `private-user.{user_id}`, with two types: `TASK_UP
 | Between | Mobile ↔ Backend |
 | Owner | Backend Team (endpoints) · Mobile Team (event shape) |
 | Reviewers | Mobile Team · Backend Team |
-| Status | Approved v1.1 · 2026-10-31 by Marwan (Backend lead) and Farouk (Mobile Team), on PortHub PR #27 |
+| Status | Approved v1.2 · 2026-12-06 by Marwan (Backend lead) and Farouk (Mobile Team), on PortHub PR #84 (DEC-63: event history) · Approved v1.1 · 2026-10-31 by Marwan and Farouk, on PortHub PR #27 |
 | Output | `contracts/sync-events.md`. The paths go into `port-api.yaml` when P5-O1 and P5-O2 build them (CT-02) |
 
 **Full text:** [`sync-events.md`](sync-events.md), which wins over this summary.
 
-`POST /api/v1/sync/events` takes up to 100 events: `STATUS_UPDATE` (`STARTED` · `DONE`, DEC-39) and `ACKNOWLEDGE` (DEC-40). Each gets `APPLIED`, `DUPLICATE` or `REJECTED` with a `reason_code`. `GET /api/v1/sync/changes` returns `tasks`, `notifications`, `removed` and `sync_token`.
+`POST /api/v1/sync/events` takes up to 100 events: `STATUS_UPDATE` (`STARTED` · `DONE`, DEC-39) and `ACKNOWLEDGE` (DEC-40). Each gets `APPLIED`, `DUPLICATE` or `REJECTED` with a `reason_code`. `GET /api/v1/sync/changes` returns `tasks`, `notifications`, `removed` and `sync_token`. Since v1.2 the server keeps every answered event for 12 months, and `GET /api/v1/sync/events?from=&to=` returns the caller's own events for at most 31 days (DEC-63).
 
 ---
 
@@ -688,7 +688,7 @@ CREATE TABLE `yard_runs` (
 | Owner | Backend Team (sending) on the AI Team schema |
 | Reviewers | AI Team |
 | Output | `contracts/ai/c04-baplie.schema.json` (payload only) |
-| Status | Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-17) |
+| Status | Approved v1.2 · 2026-12-06 (DEC-64: the worker no longer fills `vessels.call_sign`, a different call sign is a WARNING; `staged_payload.vessel` carries the voyage numbers; approved by the Backend lead, AI Team review pending) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-17) |
 
 The schema describes the **payload only**, referenced from `envelope.schema.json` with `if job_type = BAPLIE_PARSE`.
 
@@ -794,7 +794,7 @@ The worker never writes `baplie_files.status` (DEC-08). Between step 3 and step 
   "container_count": 1840,
   "discharged_here_count": 612,
   "issue_counts": { "ERROR": 0, "WARNING": 3 },
-  "vessel_fields_filled": ["call_sign"],
+  "vessel_fields_filled": ["flag_state"],
   "parse_time_ms": 4210,
   "failure_reason": null
 }
@@ -807,7 +807,7 @@ The worker never writes `baplie_files.status` (DEC-08). Between step 3 and step 
 ```json
 {
   "format_version": "1.0",
-  "vessel": { "imo_number": "9811000", "name": "MSC EXAMPLE", "call_sign": "3FAB7" },
+  "vessel": { "imo_number": "9811000", "name": "MSC EXAMPLE", "call_sign": "3FAB7", "voyage_number": "012E", "loading_voyage_numbers": ["012W"] },
   "lines": [
     {
       "line_no": 1,
@@ -836,7 +836,9 @@ All commit logic for `containers` / `container_manifest_entries` / `vessels` sta
 
 **`containers` rows:** upsert by `container_number` (uppercase, no spaces). New number → insert with `size_type_id`. Existing number → no update; a different size type keeps the stored value and adds a WARNING.
 
-**`vessels` rows:** the worker fills only NULL `call_sign` and `flag_state`; it never overwrites a value. `imo_number` mismatch → ERROR; `name` mismatch → WARNING. Filled columns are listed in `result_detail.vessel_fields_filled`.
+**`vessels` rows:** the worker fills only a NULL `flag_state`; it never overwrites a value. `call_sign` is required and entered by staff (v1.2, DEC-64): the worker never writes it, and a call sign in the file that differs from the stored one → WARNING. `imo_number` mismatch → ERROR; `name` mismatch → WARNING. Filled columns are listed in `result_detail.vessel_fields_filled`.
+
+**Voyage numbers in `staged_payload.vessel` (v1.2, DEC-64):** `voyage_number` is the discharge voyage of the header `TDT+20` (data element 8028) and `loading_voyage_numbers` the `RFF+VON` values, both as in the file and without placeholders such as `UNKNOWN`; `null` and `[]` when absent. They are shown on the quarantine screen. The Backend matches an unselected upload to its berthing request from the file header before it enqueues the parse (vessel + `berthing_requests.carrier_voyage_number`); the worker does not match or re-link a file.
 
 **Performance:** no size classes in this contract. NFR-PERF-2 is removed from the MVP (Leads Council, 2026-10-27).
 
@@ -1029,7 +1031,7 @@ FastAPI is cancelled (DEC-10), so validation is an async job. A result with viol
 | Owner | AI Team (document) · Backend Team (DEC-02) |
 | Reviewers | Backend Team |
 | Output | `contracts/ai/table-ownership.md` |
-| Status | Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-02 · DEC-08) |
+| Status | Approved v1.2 · 2026-12-06 (DEC-64: `w_edi` keeps UPDATE on `vessels.flag_state` only; approved by the Backend lead, AI Team review pending) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-02 · DEC-08) |
 
 **Rules:**
 
@@ -1053,7 +1055,7 @@ FastAPI is cancelled (DEC-10), so validation is an async job. A result with viol
 | `baplie_files` | Backend (STAGED, PENDING) | AI: parse result. Backend: ACTIVE / REPLACED / WITHDRAWN, correction columns, edits `staged_payload` on correction | `parse_status`, `staged_payload` |
 | `baplie_parse_runs` | Backend (QUEUED; old run → REPLACED) | AI: its own run | `status`, `outcome`, `error_category`, `retry_count`, `container_count`, `result_detail`, `worker_version`, `started_at`, `finished_at` |
 | `baplie_parse_issues` · `containers` · `container_manifest_entries` | AI | — | — |
-| `vessels` | Backend | AI: fills NULL columns only | `call_sign`, `flag_state` |
+| `vessels` | Backend | AI: fills NULL columns only | `flag_state` (v1.2, DEC-64: `call_sign` is Backend-only) |
 | `evaluation_metrics` · `drift_measurements` | AI (`w_part3`) | Backend: `drift_measurements.notified_at` | — |
 | `result_handled_at` (all run tables) | — | Backend only | — |
 | `terminal_recommendations` (TIMING / STORAGE_ALLOCATION) · `storage_allocation_items` | Nobody (DEC-55, future work) | — | — |
