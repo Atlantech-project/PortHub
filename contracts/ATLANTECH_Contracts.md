@@ -559,7 +559,7 @@ The schema describes the **payload only**. `envelope.schema.json` (CT-08) refere
 | Owner | Backend Team (sending) on the AI Team schema |
 | Reviewers | AI Team |
 | Output | `contracts/ai/c03-yard.schema.json` (payload only) |
-| Status | Proposed v1.3 · 2026-12-06 (DEC-64, DEC-29 G-01 narrowed: `ONWARD_BAPLIE_ETA` removed from `departure_source`; awaiting AI Team review) · Approved v1.2 · 2026-11-30 (DEC-29 at slot level, DEC-16 edited in place; AI Team approval recorded by the Backend lead, P3-I1) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-16) |
+| Status | Approved v1.3 · 2026-12-06 (DEC-64, DEC-29 G-01 narrowed: `ONWARD_BAPLIE_ETA` removed from `departure_source`; approved by the AI Team (Rashwan, PortHub #89)) · v1.2 · 2026-11-30 (DEC-29 at slot level, DEC-16 edited in place; AI Team approval recorded by the Backend lead, P3-I1) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-16) |
 
 The schema describes the **payload only**. `envelope.schema.json` (CT-08) references it with `if job_type = YARD_PLACEMENT`. The job runs on its own queue, **`queue:yard`**, served by a separate worker process (own DB account and grants per DEC-08, own heartbeat).
 
@@ -688,7 +688,7 @@ CREATE TABLE `yard_runs` (
 | Owner | Backend Team (sending) on the AI Team schema |
 | Reviewers | AI Team |
 | Output | `contracts/ai/c04-baplie.schema.json` (payload only) |
-| Status | Proposed v1.2 · 2026-12-06 (DEC-64: the worker no longer fills `vessels.call_sign`, a different call sign is the WARNING `CALL_SIGN_MISMATCH`; the worker reads `TDT+20` C222 like the Backend matcher; `staged_payload.vessel` carries the voyage numbers; awaiting AI Team review) · Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-17) |
+| Status | Approved v1.2 · 2026-12-06 (DEC-64: the worker no longer fills `vessels.call_sign`, a different call sign is the WARNING `CALL_SIGN_MISMATCH`; the worker reads `TDT+20` C222 like the Backend matcher; `staged_payload.vessel` carries the voyage numbers; approved by the AI Team (Rashwan, PortHub #89)) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-17) |
 
 The schema describes the **payload only**, referenced from `envelope.schema.json` with `if job_type = BAPLIE_PARSE`.
 
@@ -1033,7 +1033,7 @@ FastAPI is cancelled (DEC-10), so validation is an async job. A result with viol
 | Owner | AI Team (document) · Backend Team (DEC-02) |
 | Reviewers | Backend Team |
 | Output | `contracts/ai/table-ownership.md` |
-| Status | Proposed v1.2 · 2026-12-06 (DEC-64: `w_edi` keeps UPDATE on `vessels.flag_state` only; awaiting AI Team review) · Approved v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-02 · DEC-08) |
+| Status | Approved v1.2 · 2026-12-06 (DEC-64: `w_edi` keeps UPDATE on `vessels.flag_state` only; approved by the AI Team (Rashwan, PortHub #89)) · v1.1 · 2026-10-27 (plural table names, CT-17) · v1.0 2026-10-27 (DEC-02 · DEC-08) |
 
 **Rules:**
 
