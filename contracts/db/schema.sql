@@ -39,6 +39,29 @@ CREATE TABLE `actual_status_updates` (
   CONSTRAINT `fk_asu_user` FOREIGN KEY (`reported_by`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `ai_job_dispatches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_job_dispatches` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `job_type` enum('PART1_RUN','PART2_SOLVE','YARD_PLACEMENT','BAPLIE_PARSE') NOT NULL COMMENT 'Names the run table; VALIDATION has no run row',
+  `run_id` bigint unsigned NOT NULL COMMENT 'The QUEUED run row the job is for',
+  `triggered_by_user_id` bigint unsigned DEFAULT NULL COMMENT 'As sent in the envelope (CT-08 §3)',
+  `payload` json NOT NULL COMMENT 'The payload as built for C-01 to C-04, sent again as it is',
+  `last_job_id` char(36) DEFAULT NULL COMMENT 'job_id of the last message sent',
+  `last_envelope` text COMMENT 'The exact last message (TEXT, not JSON: LPOS needs the same bytes)',
+  `send_count` smallint unsigned NOT NULL DEFAULT '0',
+  `last_sent_at` datetime(6) DEFAULT NULL COMMENT 'Last send, or the sweep that took the row to send it; NULL = never',
+  `last_error` varchar(500) DEFAULT NULL,
+  `abandoned_at` datetime DEFAULT NULL COMMENT 'The message failed envelope validation: never sent again',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ajd_run` (`job_type`,`run_id`),
+  KEY `idx_ajd_sweep` (`abandoned_at`,`last_sent_at`),
+  KEY `fk_ajd_user` (`triggered_by_user_id`),
+  CONSTRAINT `fk_ajd_user` FOREIGN KEY (`triggered_by_user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Outbox of the AI jobs (P3-I2). Backend only; no worker grant.';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
