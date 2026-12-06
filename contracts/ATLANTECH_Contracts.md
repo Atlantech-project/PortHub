@@ -1500,7 +1500,7 @@ With `NO_FEASIBLE_PLAN`, `recommendation_id`, `version`, `version_no`, `status`,
 }
 ```
 
-Scenarios that must be covered: a valid file, a file with a different IMO (`QUARANTINED`), a file with invalid values (`QUARANTINED` with diagnostics), an unreadable file (`FAILED`), and every size class.
+Scenarios that must be covered (CT-12 v1.2): a valid file, a file with a valid-checksum different IMO (`QUARANTINED`, `IMO_MISMATCH`), a file with a call sign differing from `vessels.call_sign` (`PARSED` with `WARNING` `CALL_SIGN_MISMATCH`, CT-12 v1.2), a file with invalid values (`QUARANTINED` with diagnostics), and an unreadable or unsupported-version file (`FAILED`). Performance size-class tiers (NFR-PERF-2) are excluded per DEC-17.
 
 ---
 

@@ -2,7 +2,7 @@
 
 - Task ID: QA-AI2
 - Component: PortHub / project-ai / EDI Parser
-- Governing Contracts: CT-08, CT-12, CT-14, CT-15, CT-16, CT-17, CT-24, CT-25
+- Governing Contracts: CT-08, CT-12 v1.2, CT-14, CT-15, CT-16, CT-17, CT-24, CT-25
 - Specifications: UN/EDIFACT D.95B (SMDG 2.2.1) & D.13B (SMDG 3.1.1) per CT-12, RFC 9457 Problem Details
 - Lifecycle States: STAGED, ACTIVE, REPLACED, WITHDRAWN
 - Parse Statuses: PENDING, PARSED, QUARANTINED, FAILED
@@ -27,15 +27,15 @@
 ## Detailed Test Cases
 
 ### TC-BAP-001: Valid EDI Parsing & Extraction (D.95B)
-- Description: Verify that a compliant UN/EDIFACT D.95B BAPLIE manifest (SMDG 2.2.1 with identifier `BAPLIE:D:95B:UN:SMDG22`) for container vessel "AL FARAHIDI" (IMO 9234567) is successfully uploaded, processed asynchronously by the EDI worker via queue:edi, and committed to database tables `containers` and `container_manifest_entries`.
+- Description: Verify that a compliant UN/EDIFACT D.95B BAPLIE manifest (SMDG 2.2.1 with identifier `BAPLIE:D:95B:UN:SMDG22`) for container vessel "AL FARAHIDI" (IMO 9234563) is successfully uploaded, processed asynchronously by the EDI worker via queue:edi, and committed to database tables `containers` and `container_manifest_entries`.
 - Target Sample File: `contracts/qa/baplie-corpus/01_valid_standard_discharge.edi`
 - Preconditions:
-  - Active berthing request `BR-DAM-2026-001` exists for vessel "AL FARAHIDI" (IMO 9234567).
+  - Active berthing request `BR-DAM-2026-001` exists for vessel "AL FARAHIDI" (IMO 9234563).
   - No active BAPLIE file attached to this berthing request.
   - Background worker `w_edi` is active and consuming `queue:edi`.
 - Execution Steps:
   1. Upload `01_valid_standard_discharge.edi` via `POST /api/v1/berthing-requests/BR-DAM-2026-001/baplie`.
-  2. Backend calculates SHA-256 hash (`72abea92aacabb62768d5109788dfc5f244a793f0d7fe05091d79d5ba798f2f1`), inserts row into `baplie_files` (`status = STAGED`, `parse_status = PENDING`), and inserts row into `baplie_parse_runs` (`status = QUEUED`, `source = FILE`) in a single transaction.
+  2. Backend calculates SHA-256 hash (`e77ef77edefb12073127541dc7c6676229f04e2f3da6a7820ed1dec21aa57ee8`), inserts row into `baplie_files` (`status = STAGED`, `parse_status = PENDING`), and inserts row into `baplie_parse_runs` (`status = QUEUED`, `source = FILE`) in a single transaction.
   3. Backend enqueues CT-08 job envelope to Redis `queue:edi` with `job_type = BAPLIE_PARSE` and payload `{"baplie_file_id": 1, "source": "FILE"}`.
   4. Worker `w_edi` consumes the job, marks `baplie_parse_runs.status = RUNNING`, verifies UNH identifier `BAPLIE:D:95B:UN:SMDG22`, and parses UNA, UNB, UNH, BGM, DTM, TDT, LOC, MEA, EQD segments.
   5. Worker inserts 12 container records into `containers` and `container_manifest_entries` with discharge port `EGDAM` and verified gross mass.
@@ -153,13 +153,13 @@
 
 ### TC-BAP-005: SHA-256 Duplicate Upload Detection
 - Description: Verify that attempting to upload an identical BAPLIE manifest for the same berthing request is immediately detected and rejected at the API boundary via SHA-256 hash collision, returning HTTP 409 Conflict.
-- Target Sample File: `contracts/qa/baplie-corpus/05_duplicate_payload_sample.edi` (SHA-256 matches `01_valid_standard_discharge.edi`: `72abea92aacabb62768d5109788dfc5f244a793f0d7fe05091d79d5ba798f2f1`)
+- Target Sample File: `contracts/qa/baplie-corpus/05_duplicate_payload_sample.edi` (SHA-256 matches `01_valid_standard_discharge.edi`: `e77ef77edefb12073127541dc7c6676229f04e2f3da6a7820ed1dec21aa57ee8`)
 - Preconditions:
   - Berthing request `BR-DAM-2026-001` has already received, parsed, and activated `01_valid_standard_discharge.edi`.
   - File record in `baplie_files` is in status `ACTIVE`.
 - Execution Steps:
   1. Operator attempts to upload `05_duplicate_payload_sample.edi` for `BR-DAM-2026-001`.
-  2. Backend API streams the incoming file and computes its SHA-256 checksum: `72abea92aacabb62768d5109788dfc5f244a793f0d7fe05091d79d5ba798f2f1`.
+  2. Backend API streams the incoming file and computes its SHA-256 checksum: `e77ef77edefb12073127541dc7c6676229f04e2f3da6a7820ed1dec21aa57ee8`.
   3. Backend queries `baplie_files` for existing active or pending file matching `(berthing_request_id, file_hash)`.
   4. Collision is detected against unique index `uq_bf_request_live_hash`.
   5. Backend rejects the request immediately, without inserting into `baplie_files` or `baplie_parse_runs`, and without publishing any message to `queue:edi`.
@@ -170,7 +170,7 @@
     - `code: "DUPLICATE_BAPLIE_FILE"`
     - `title: "Duplicate BAPLIE Manifest"`
     - `status: 409`
-    - `detail: "An identical BAPLIE manifest (SHA-256: 72abea92aacabb62768d5109788dfc5f244a793f0d7fe05091d79d5ba798f2f1) is already active for this berthing request."`
+    - `detail: "An identical BAPLIE manifest (SHA-256: e77ef77edefb12073127541dc7c6676229f04e2f3da6a7820ed1dec21aa57ee8) is already active for this berthing request."`
   - Zero rows added to `baplie_files` or `baplie_parse_runs`.
   - Zero messages enqueued to `queue:edi`.
 - Negative / Edge Cases Covered: Rapid double-submission by user, automated webhook retry deduplication.
