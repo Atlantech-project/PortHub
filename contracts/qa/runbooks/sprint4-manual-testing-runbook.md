@@ -26,7 +26,7 @@
 ### 2.1 Procedure W4-01: Berthing Request Creation and Review Workflow (FT-06)
 - Objective: Verify creation, edit, return for revision, resubmit, preliminary approval, and cancel constraints.
 - Steps:
-  1. Sign in as `PORT_STAFF` and create a manual berthing request for container vessel IMO `9234567`.
+  1. Sign in as `PORT_STAFF` and create a manual berthing request for container vessel IMO `9234563`.
   2. Verify request appears at the top of the berthing requests table with status `SUBMITTED`.
   3. Click Return for Revision with an empty reason -> verify inline validation blocks submission.
   4. Enter reason "Verify draft depth" and submit -> confirm status changes to `NEEDS_REVISION`.

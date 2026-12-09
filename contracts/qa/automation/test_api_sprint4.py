@@ -145,7 +145,7 @@ class Sprint4ApiTestRunner:
         try:
             payload = {
                 "vessel": {
-                    "imo_number": "9234567",
+                    "imo_number": "9234563",
                     "name": "MV INVALID TEST",
                     "vessel_type_id": 1,
                     "loa": 200.0,
@@ -220,6 +220,7 @@ class Sprint4ApiTestRunner:
             with open(schema_path, "r", encoding="utf-8") as f:
                 sql = f.read()
             required_tables = [
+                "ai_job_dispatches",
                 "berthing_requests", "berthing_request_cargos", "berthing_request_status_histories",
                 "vessels", "baplie_files", "baplie_parse_issues", "baplie_parse_runs",
                 "containers", "container_manifest_entries", "part1_runs",
@@ -298,9 +299,14 @@ class Sprint4ApiTestRunner:
             for code in ["CONFLICT", "VERSION_CONFLICT", "VALIDATION_FAILED", "IDEMPOTENCY_KEY_REUSED", "FORBIDDEN", "NOT_FOUND"]:
                 assert code in ec, f"Missing error code {code}"
             assert "/api/v1/berthing-requests:" in oa, "Missing /api/v1/berthing-requests in OpenAPI"
+            assert "/api/v1/berthing-requests/{berthingRequest}/preliminary-approval:" in oa, "Missing preliminary-approval in OpenAPI"
+            assert "/api/v1/baplie-files:" in oa, "Missing /api/v1/baplie-files in OpenAPI"
+            assert "/api/v1/baplie-files/{baplieFile}/withdraw:" in oa, "Missing /api/v1/baplie-files/{baplieFile}/withdraw in OpenAPI"
             assert "/api/v1/vessels/{vessel}:" in oa, "Missing /api/v1/vessels/{vessel} in OpenAPI"
+            assert "`carrier_voyage_number`" in sql, "Missing DEC-64 carrier_voyage_number column in schema.sql"
+            assert "`call_sign` varchar(10) NOT NULL" in sql, "Missing DEC-64 vessels.call_sign NOT NULL in schema.sql"
             dur = (time.time() - t0) * 1000
-            log_pass("V4-CT-04", "Role Matrix v1.2, Error Codes v1.6, & OpenAPI Paths Verified", dur)
+            log_pass("V4-CT-04", "Role Matrix, Error Codes, OpenAPI 1.24.0, & DEC-64 Schema Verified", dur)
             self.record_result("V4-CT-04", "CONTRACTS", "RBAC, Error Codes & OpenAPI", "PASSED", dur)
         except Exception as e:
             dur = (time.time() - t0) * 1000
