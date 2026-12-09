@@ -1,5 +1,5 @@
 {
-  "spec_version": "1.1",
+  "spec_version": "1.2",
   "constraint_types": [
     { "code": "MAX_WIND_KN", "category": "ENVIRONMENTAL", "unit": "KNOTS", "comparator": "MAX_ALLOWED", "is_hard_safety_limit": true, "description": "Maximum sustained wind for entry" },
     { "code": "MIN_UKC_M", "category": "UKC", "unit": "METRES", "comparator": "MIN_REQUIRED", "is_hard_safety_limit": true, "description": "Minimum under-keel clearance" },
@@ -40,6 +40,11 @@
       "code": "BERTH_REPLAN",
       "version": 1,
       "template_text": "Re-planned: {vessel} now berths at {berth} at {etb} within its entry window ({window_start} to {window_end})."
+    },
+    {
+      "code": "BERTH_FIFO",
+      "version": 2,
+      "template_text": "Suboptimal arrival-order fallback used because the optimiser did not produce a result: {vessel} at {berth} at {etb}, requiring manual review before confirming."
     }
   ],
   "ml_models": [

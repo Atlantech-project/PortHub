@@ -1,5 +1,5 @@
 {
-  "spec_version": "1.1",
+  "spec_version": "1.2",
   "locale": "ar",
   "source": "contracts/ai/seed-spec.json",
   "rationale_templates": [
@@ -32,6 +32,11 @@
       "code": "BERTH_REPLAN",
       "version": 1,
       "template_text": "إعادة تخطيط: تتراكى السفينة {vessel} الآن على الرصيف {berth} في {etb} ضمن نافذة الدخول المعتمدة ({window_start} إلى {window_end})."
+    },
+    {
+      "code": "BERTH_FIFO",
+      "version": 2,
+      "template_text": "خطة احتياطية غير مثلى بترتيب الوصول لأن المحرك لم ينتج نتيجة: السفينة {vessel} على الرصيف {berth} في {etb}، وتلزم مراجعتها يدويا قبل الاعتماد."
     }
   ]
 }
