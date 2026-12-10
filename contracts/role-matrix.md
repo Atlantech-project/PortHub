@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.2 |
+| Version | v1.3 |
 | Status | Draft: for review by Frontend and QA |
 | Owner | Backend Team |
 | Reviewers | Frontend Team (FE-021, FE-022), QA (FE-102) |
@@ -17,6 +17,7 @@ Who may do what on the port API. A user holds one active role at a time (DEC-36)
 | Ability | `PORT_GM` | `PORT_STAFF` | `MARINE_SAFETY_OFFICER` | `PILOTAGE_MANAGER` | `PILOTAGE_OFFICER` | `MARINE_PILOT` | `TUG_MANAGER` | `TUG_OFFICER` | `TUG_MASTER` | `TERMINAL_ADMIN` | `TERMINAL_OFFICER` | `TERMINAL_SUPERVISOR` |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `port-state.read` | yes | yes | yes | yes | yes |  | yes | yes |  | yes | yes |  |
+| `events.read` | yes | yes | yes | yes | yes |  | yes | yes |  | yes | yes |  |
 | `users.manage` | yes |  |  |  |  |  |  |  |  |  |  |  |
 | `devices.manage` | yes |  |  |  |  |  |  |  |  |  |  |  |
 | `audit.read` | yes |  |  |  |  |  |  |  |  |  |  |  |
@@ -48,17 +49,17 @@ Who may do what on the port API. A user holds one active role at a time (DEC-36)
 
 ## Abilities of each role
 
-- `PORT_GM`: `port-state.read`, `users.manage`, `devices.manage`, `audit.read`, `license.manage`, `ai-model.review`, `plans.safety-exception`, `port-setup.manage`
-- `PORT_STAFF`: `port-state.read`, `berthing-requests.manage`, `baplie.manage`, `entry-window.decide`, `environment.manual-entry`, `recommendations.review`, `plans.confirm`, `plans.cancel`, `deviations.review`
-- `MARINE_SAFETY_OFFICER`: `port-state.read`, `safety-constraints.manage`
-- `PILOTAGE_MANAGER`: `port-state.read`, `pilot-roster.manage`
-- `PILOTAGE_OFFICER`: `port-state.read`, `pilotage.assign`
+- `PORT_GM`: `port-state.read`, `events.read`, `users.manage`, `devices.manage`, `audit.read`, `license.manage`, `ai-model.review`, `plans.safety-exception`, `port-setup.manage`
+- `PORT_STAFF`: `port-state.read`, `events.read`, `berthing-requests.manage`, `baplie.manage`, `entry-window.decide`, `environment.manual-entry`, `recommendations.review`, `plans.confirm`, `plans.cancel`, `deviations.review`
+- `MARINE_SAFETY_OFFICER`: `port-state.read`, `events.read`, `safety-constraints.manage`
+- `PILOTAGE_MANAGER`: `port-state.read`, `events.read`, `pilot-roster.manage`
+- `PILOTAGE_OFFICER`: `port-state.read`, `events.read`, `pilotage.assign`
 - `MARINE_PILOT`: `tasks.own.read`, `tasks.own.update`
-- `TUG_MANAGER`: `port-state.read`, `tug-fleet.manage`
-- `TUG_OFFICER`: `port-state.read`, `tug.assign`
+- `TUG_MANAGER`: `port-state.read`, `events.read`, `tug-fleet.manage`
+- `TUG_OFFICER`: `port-state.read`, `events.read`, `tug.assign`
 - `TUG_MASTER`: `tasks.own.read`, `tasks.own.update`
-- `TERMINAL_ADMIN`: `port-state.read`, `equipment.manage`, `yard.manage`, `yard-slot-status.update`
-- `TERMINAL_OFFICER`: `port-state.read`, `yard-slot-status.update`, `yard-recommendations.decide`, `tos-export.record`
+- `TERMINAL_ADMIN`: `port-state.read`, `events.read`, `equipment.manage`, `yard.manage`, `yard-slot-status.update`
+- `TERMINAL_OFFICER`: `port-state.read`, `events.read`, `yard-slot-status.update`, `yard-recommendations.decide`, `tos-export.record`
 - `TERMINAL_SUPERVISOR`: `tasks.own.read`, `tasks.own.update`, `terminal-status.update`
 
 ## Rules that go with the matrix
@@ -78,3 +79,4 @@ Who may do what on the port API. A user holds one active role at a time (DEC-36)
 | v1.0 | 2026-11-03 | First version: 12 roles, 27 abilities (P2-D1). `MARINE_SAFETY_OFFICER` and `storage.manage` wait for the Non-Container work. |
 | v1.1 | 2026-11-26 | 28 abilities. `MARINE_SAFETY_OFFICER` is port-wide (FRD v3, FR-MD-14; P2-D1 Q7 reversed by the lead): `port-state.read` and the new `safety-constraints.manage` (safety constraints, environmental limits, UKC parameters, tide set activation, P2-F5). `storage.manage` still waits for the Non-Container work. |
 | v1.2 | 2026-11-27 | 29 abilities. New `yard-slot-status.update` for `TERMINAL_ADMIN` and `TERMINAL_OFFICER`: block or unblock yard slots and stacks of their own terminal (DEC-29 rule 11, P2-F4). Changing the yard structure stays with `yard.manage`. |
+| v1.3 | 2026-12-10 | 30 abilities. New `events.read` for the nine web office roles (the CT-05 Office group and `MARINE_SAFETY_OFFICER`): the live update stream `GET /api/v1/events` (P3-I4, DEC-05). The field roles use CT-06 and do not get it. |
