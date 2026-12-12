@@ -1,0 +1,5 @@
+channel_code,sequence_order,label,latitude,longitude,source,is_synthetic
+CH-MIN-01,1,Fairway Buoy,31.520000,31.750000,"CT-25 Minimum Scale Waypoint Fixture",true
+CH-MIN-01,2,Outer Gate,31.490000,31.765000,"CT-25 Minimum Scale Waypoint Fixture",true
+CH-MIN-01,3,Inner Gate,31.460000,31.780000,"CT-25 Minimum Scale Waypoint Fixture",true
+CH-MIN-01,4,Turning Basin,31.440000,31.790000,"CT-25 Minimum Scale Waypoint Fixture",true

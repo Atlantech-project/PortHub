@@ -1,0 +1,2 @@
+channel_code,name,depth_m,depth_datum,width_m,speed_limit_knots,is_active,source,is_synthetic
+CH-MIN-01,Minimum Baseline Fairway Channel,15.0,LAT,250.0,8.0,true,"CT-25 Minimum Scale Navigation Channel Fixture",true
