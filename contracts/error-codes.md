@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.7 |
+| Version | v1.8 |
 | Status | Approved |
 | Owner | Backend Team |
 | Reviewers | Frontend Team · Mobile Team, critical changes only ([README](README.md)) |
@@ -66,11 +66,35 @@ These are message keys, not codes. They give a more specific message under one o
 | `errors.schedules.duplicate` | `VALIDATION_FAILED`, in `errors.entries.N.shift_date` | The person is already on this shift on this date, or the entry repeats in the batch | P2-F3 |
 | `errors.berthing_requests.illegal_transition` | `CONFLICT`, as the text of `detail` | The request's status does not allow this action (SM-4), for example customs approval of a request that is not `PRELIMINARY_APPROVED` | P3-G2, P3-I7 |
 | `errors.berthing_requests.manifest_incomplete` | `VALIDATION_FAILED`, in `errors.manifest` | Customs approval is refused while a line of the request's ACTIVE BAPLIE file has no full or empty status or no port of discharge (AIBD-035, CT-12) | P3-H8, P3-I7 |
+| `errors.vessels.imo_check_digit` | `VALIDATION_FAILED`, in `errors.vessel.imo_number` | The IMO number must be 7 digits with a correct check digit | P3-G1 |
+| `errors.vessels.already_set` | `VALIDATION_FAILED`, in `errors.<field>` | A vessel value already recorded (for example `flag_state`) cannot be changed | P3-H7 |
+| `errors.vessels.beam_not_below_loa` | `VALIDATION_FAILED`, in `errors.beam` | The beam must be less than the length overall | P3-H7 |
+| `errors.berthing_requests.not_editable` | `CONFLICT`, as the text of `detail` | A request can be edited only before preliminary approval | P3-G3 |
+| `errors.berthing_requests.net_tonnage_required` | `VALIDATION_FAILED`, in `errors.vessel.net_tonnage` | Preliminary approval needs the vessel net tonnage | P3-G3 |
+| `errors.berthing_requests.moulded_depth_required` | `VALIDATION_FAILED`, in `errors.vessel.moulded_depth` | Preliminary approval needs the vessel moulded depth | P3-G3 |
+| `errors.berthing_requests.terminal_inactive` | `VALIDATION_FAILED`, in `errors.requested_terminal_id` | A request cannot be created for, or moved to, an inactive terminal | P3-G1, P3-G3 |
+| `errors.berthing_requests.trip_number_taken` | `VALIDATION_FAILED`, in `errors.egmsw_trip_number` | Another request already uses this EGMSW trip number | P3-G1, P3-G3 |
+| `errors.berthing_requests.cargo_required` | `VALIDATION_FAILED`, in `errors.cargo` | A vessel that is not a container ship needs at least one cargo line | P3-G1 |
+| `errors.berthing_requests.cargo_line_duplicate` | `VALIDATION_FAILED`, in `errors.cargo.*.cargo_type_id` | Each cargo type appears once per operation | P3-G1 |
+| `errors.berthing_requests.cargo_type_not_handled` | `VALIDATION_FAILED`, in `errors.cargo.*.cargo_type_id` | The requested terminal does not handle this cargo type | P3-G1 |
+| `errors.berthing_requests.loading_count_not_container` | `VALIDATION_FAILED`, in `errors.loading_container_count` | A loading container count is only for a container ship | P3-G1 |
+| `errors.berthing_requests.arrival_draft_exceeds_max` | `VALIDATION_FAILED`, in `errors.arrival_draft` | The arrival draft cannot be deeper than the vessel maximum draft | P3-G1 |
+| `errors.berthing_requests.eta_too_old` | `VALIDATION_FAILED`, in `errors.requested_eta` | The requested arrival time is too far in the past | P3-G1, P3-G3 |
+| `errors.berthing_requests.vessel_has_open_request` | `CONFLICT`, as the text of `detail` | The vessel already has an open request with an arrival time within `:hours` hours (a port setting) of this one | P3-G1, P3-G3 |
+| `errors.berthing_requests.voyage_taken` | `CONFLICT`, as the text of `detail` | The vessel already has an open request with this carrier voyage number (DEC-64) | DEC-64 |
+| `errors.berthing_requests.reason_required` | `VALIDATION_FAILED`, in `errors.reason` | Return, reject and cancel need a reason | P3-G2, P3-G3 |
+| `errors.berthing_requests.reason_too_long` | `VALIDATION_FAILED`, in `errors.reason` | The reason cannot be longer than 500 characters | P3-G2, P3-G3 |
+| `errors.baplie_files.duplicate_file` | `CONFLICT`, as the text of `detail` | The same file was already uploaded for this request | P3-H1 |
+| `errors.baplie_files.parse_pending` | `CONFLICT`, as the text of `detail` | Another file of this request still waits for its parse result | P3-H1 |
+| `errors.baplie_files.request_closed` | `VALIDATION_FAILED`, in `errors.berthing_request_id` | A file cannot be uploaded for a closed request | P3-H1 |
+| `errors.baplie_files.already_withdrawn` | `VALIDATION_FAILED`, in `errors.status` | The file was already withdrawn | P3-H5 |
+| `errors.baplie_files.used_by_plan` | `CONFLICT`, as the text of `detail` | A confirmed plan used this file; cancel the plan first | P3-H5 |
 
 ## Change log
 
 | Version | Date | Change |
 | --- | --- | --- |
+| v1.8 | 2026-12-12 | Added the 23 feature keys of FT-06 already in use on `develop` (`errors.vessels.*`, `errors.berthing_requests.*`, `errors.baplie_files.*`; P3-G1, P3-G2, P3-G3, P3-H1, P3-H5, P3-H7, DEC-64), for the FT-06 readiness pack (BE-PK4). No code, status or existing key changes |
 | v1.7 | 2026-12-12 | Added the feature keys `errors.berthing_requests.illegal_transition` and `errors.berthing_requests.manifest_incomplete`, returned by customs approval (P3-I7; P3-G2, P3-H8). No code, status or existing key changes |
 | v1.6 | 2026-11-26 | Added the feature keys of P2-F2 (`errors.terminals.*`, `errors.berths.*`, in use on `develop` since PR #76) and P2-F3 (`errors.tug_masters.*`, `errors.port_shifts.*`, `errors.pilot_rank_limits.*`, `errors.schedules.*`). No code, status or existing key changes |
 | v1.5 | 2026-11-21 | Added `CONFLICT` 409 and the keys `errors.users.cannot_deactivate_self`, `errors.users.last_port_admin` (P2-E1). `PLAN_LIMIT_EXCEEDED` is now returned for the active-user limit; the other plan limits stay reserved |
