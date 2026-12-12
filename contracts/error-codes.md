@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.6 |
+| Version | v1.7 |
 | Status | Approved |
 | Owner | Backend Team |
 | Reviewers | Frontend Team · Mobile Team, critical changes only ([README](README.md)) |
@@ -64,11 +64,14 @@ These are message keys, not codes. They give a more specific message under one o
 | `errors.schedules.person_unavailable` | `VALIDATION_FAILED`, in `errors.entries.N.user_id` | The person is inactive or no longer holds the pilot or tug master role | P2-F3 |
 | `errors.schedules.shift_inactive` | `VALIDATION_FAILED`, in `errors.entries.N.port_shift_id` | The shift is not active | P2-F3 |
 | `errors.schedules.duplicate` | `VALIDATION_FAILED`, in `errors.entries.N.shift_date` | The person is already on this shift on this date, or the entry repeats in the batch | P2-F3 |
+| `errors.berthing_requests.illegal_transition` | `CONFLICT`, as the text of `detail` | The request's status does not allow this action (SM-4), for example customs approval of a request that is not `PRELIMINARY_APPROVED` | P3-G2, P3-I7 |
+| `errors.berthing_requests.manifest_incomplete` | `VALIDATION_FAILED`, in `errors.manifest` | Customs approval is refused while a line of the request's ACTIVE BAPLIE file has no full or empty status or no port of discharge (AIBD-035, CT-12) | P3-H8, P3-I7 |
 
 ## Change log
 
 | Version | Date | Change |
 | --- | --- | --- |
+| v1.7 | 2026-12-12 | Added the feature keys `errors.berthing_requests.illegal_transition` and `errors.berthing_requests.manifest_incomplete`, returned by customs approval (P3-I7; P3-G2, P3-H8). No code, status or existing key changes |
 | v1.6 | 2026-11-26 | Added the feature keys of P2-F2 (`errors.terminals.*`, `errors.berths.*`, in use on `develop` since PR #76) and P2-F3 (`errors.tug_masters.*`, `errors.port_shifts.*`, `errors.pilot_rank_limits.*`, `errors.schedules.*`). No code, status or existing key changes |
 | v1.5 | 2026-11-21 | Added `CONFLICT` 409 and the keys `errors.users.cannot_deactivate_self`, `errors.users.last_port_admin` (P2-E1). `PLAN_LIMIT_EXCEEDED` is now returned for the active-user limit; the other plan limits stay reserved |
 | v1.4 | 2026-11-06 | `IDEMPOTENCY_KEY_REUSED` also covers another path or method under the same key (IDEMP-01). `SERVICE_UNAVAILABLE` (503, `Retry-After`) is now also returned while the first request with the same key still runs; its row already allowed `Retry-After`. Wording only, code, status and key unchanged |
