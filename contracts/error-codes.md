@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.8 |
+| Version | v1.9 |
 | Status | Approved |
 | Owner | Backend Team |
 | Reviewers | Frontend Team · Mobile Team, critical changes only ([README](README.md)) |
@@ -89,11 +89,14 @@ These are message keys, not codes. They give a more specific message under one o
 | `errors.baplie_files.request_closed` | `VALIDATION_FAILED`, in `errors.berthing_request_id` | A file cannot be uploaded for a closed request | P3-H1 |
 | `errors.baplie_files.already_withdrawn` | `VALIDATION_FAILED`, in `errors.status` | The file was already withdrawn | P3-H5 |
 | `errors.baplie_files.used_by_plan` | `CONFLICT`, as the text of `detail` | A confirmed plan used this file; cancel the plan first | P3-H5 |
+| `errors.baplie_files.no_matching_request` | `VALIDATION_FAILED`, in `errors.berthing_request_id` | An upload without a request id: no open request of the file's vessel (IMO number, else call sign) has one of the file's voyages (FR-BQ-02, DEC-64) | P3-H2 |
+| `errors.baplie_files.several_matching_requests` | `VALIDATION_FAILED`, in `errors.berthing_request_id` | An upload without a request id: more than one open request matches; staff choose the request | P3-H2 |
 
 ## Change log
 
 | Version | Date | Change |
 | --- | --- | --- |
+| v1.9 | 2026-12-12 | Added `errors.baplie_files.no_matching_request` and `errors.baplie_files.several_matching_requests`, returned by the BAPLIE auto-match (P3-H2). No code, status or existing key changes |
 | v1.8 | 2026-12-12 | Added the 23 feature keys of FT-06 already in use on `develop` (`errors.vessels.*`, `errors.berthing_requests.*`, `errors.baplie_files.*`; P3-G1, P3-G2, P3-G3, P3-H1, P3-H5, P3-H7, DEC-64), for the FT-06 readiness pack (BE-PK4). No code, status or existing key changes |
 | v1.7 | 2026-12-12 | Added the feature keys `errors.berthing_requests.illegal_transition` and `errors.berthing_requests.manifest_incomplete`, returned by customs approval (P3-I7; P3-G2, P3-H8). No code, status or existing key changes |
 | v1.6 | 2026-11-26 | Added the feature keys of P2-F2 (`errors.terminals.*`, `errors.berths.*`, in use on `develop` since PR #76) and P2-F3 (`errors.tug_masters.*`, `errors.port_shifts.*`, `errors.pilot_rank_limits.*`, `errors.schedules.*`). No code, status or existing key changes |
