@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.9 |
+| Version | v1.10 |
 | Status | Approved |
 | Owner | Backend Team |
 | Reviewers | Frontend Team · Mobile Team, critical changes only ([README](README.md)) |
@@ -31,7 +31,7 @@ A new code is added in the PR of the task that introduces it, with a minor versi
 | `NOT_FOUND` | `errors.not_found` | 404 | The record or address does not exist | P1-A2 |
 | `METHOD_NOT_ALLOWED` | `errors.method_not_allowed` | 405 | Wrong method; the `Allow` header lists the valid ones | P1-A2 |
 | `VERSION_CONFLICT` | `errors.version_conflict` | 409 | The version token is stale; the body carries `current` | P1-A2 |
-| `CONFLICT` | `errors.conflict` | 409 | A business rule refuses the change in the record's current state; `detail` holds a feature key that says which | P2-E1 |
+| `CONFLICT` | `errors.conflict` | 409 | A business rule refuses the change in the record's current state; `message_key` is then the feature key that says which (below), and `errors.conflict` only for a write that lost a race | P2-E1, BE-ERR1 |
 | `SESSION_EXPIRED` | `errors.session_expired` | 419 | CSRF token missing or stale on a web request; fetch a new CSRF cookie and retry | P1-C1 |
 | `VALIDATION_FAILED` | `errors.validation_failed` | 422 | The data is not valid; the body carries `errors` | P1-A2 |
 | `IDEMPOTENCY_KEY_REUSED` | `errors.idempotency_key_reused` | 422 | The `Idempotency-Key` was already used with a different request (body, path or method) | P1-A2 |
@@ -96,6 +96,7 @@ These are message keys, not codes. They give a more specific message under one o
 
 | Version | Date | Change |
 | --- | --- | --- |
+| v1.10 | 2026-12-12 | `CONFLICT` sends the feature key of the refusing rule as `message_key`; the row said `detail` held it, while the code sent English text (BE-ERR1). No key added or renamed |
 | v1.9 | 2026-12-12 | Added `errors.baplie_files.no_matching_request` and `errors.baplie_files.several_matching_requests`, returned by the BAPLIE auto-match (P3-H2). No code, status or existing key changes |
 | v1.8 | 2026-12-12 | Added the 23 feature keys of FT-06 already in use on `develop` (`errors.vessels.*`, `errors.berthing_requests.*`, `errors.baplie_files.*`; P3-G1, P3-G2, P3-G3, P3-H1, P3-H5, P3-H7, DEC-64), for the FT-06 readiness pack (BE-PK4). No code, status or existing key changes |
 | v1.7 | 2026-12-12 | Added the feature keys `errors.berthing_requests.illegal_transition` and `errors.berthing_requests.manifest_incomplete`, returned by customs approval (P3-I7; P3-G2, P3-H8). No code, status or existing key changes |
