@@ -1,0 +1,4 @@
+pilot_rank,max_vessel_loa_m,source,is_synthetic
+THIRD,180.0,"Synthetic pilotage seniority LOA baseline matching operational rules",true
+SECOND,260.0,"Synthetic pilotage seniority LOA baseline matching operational rules",true
+FIRST,NULL,"Synthetic pilotage seniority LOA baseline (unrestricted senior rank)",true

@@ -1,0 +1,5 @@
+channel_code,sequence_order,label,latitude,longitude,source,is_synthetic
+CH-DAM-01,1,Outer Approach Fairway Buoy,31.520000,31.750000,"Damietta Port Authority Admiralty Approach Coordinates",false
+CH-DAM-01,2,Channel Entry Breakwater Gate,31.490000,31.765000,"Damietta Port Authority Admiralty Approach Coordinates",false
+CH-DAM-01,3,Inner Fairway Channel Sector,31.460000,31.780000,"Synthetic waypoint interpolation matching approach geometry",true
+CH-DAM-01,4,Port Turning Basin Center,31.440000,31.790000,"Damietta Port Authority Basin Specifications",false

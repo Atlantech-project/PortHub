@@ -1,0 +1,6 @@
+version_label,datum_reference,constituent_code,amplitude_m,phase_lag_deg,speed_deg_per_hour,source,is_synthetic
+DAM-LAT-2026,LAT,M2,0.1280,248.400,28.984104,"Eastern Mediterranean Harmonic Reference (Port Said / Damietta Hydrographic Baseline)",false
+DAM-LAT-2026,LAT,S2,0.0720,264.100,30.000000,"Eastern Mediterranean Harmonic Reference (Port Said / Damietta Hydrographic Baseline)",false
+DAM-LAT-2026,LAT,N2,0.0250,240.000,28.439730,"Synthetic harmonic minor constituent gap-fill (DEC-27 pending calibration)",true
+DAM-LAT-2026,LAT,K1,0.0310,275.500,15.041069,"Eastern Mediterranean Harmonic Reference (Port Said / Damietta Hydrographic Baseline)",false
+DAM-LAT-2026,LAT,O1,0.0210,256.800,13.943036,"Eastern Mediterranean Harmonic Reference (Port Said / Damietta Hydrographic Baseline)",false
