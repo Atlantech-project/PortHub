@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.10 |
+| Version | v1.11 |
 | Status | Approved |
 | Owner | Backend Team |
 | Reviewers | Frontend Team · Mobile Team, critical changes only ([README](README.md)) |
@@ -84,6 +84,8 @@ These are message keys, not codes. They give a more specific message under one o
 | `errors.berthing_requests.voyage_taken` | `CONFLICT`, as the text of `detail` | The vessel already has an open request with this carrier voyage number (DEC-64) | DEC-64 |
 | `errors.berthing_requests.reason_required` | `VALIDATION_FAILED`, in `errors.reason` | Return, reject and cancel need a reason | P3-G2, P3-G3 |
 | `errors.berthing_requests.reason_too_long` | `VALIDATION_FAILED`, in `errors.reason` | The reason cannot be longer than 500 characters | P3-G2, P3-G3 |
+| `errors.recommendations.plan_confirmed` | `CONFLICT`, as `message_key` | A new recommendation cannot be asked for: the plan is confirmed. Cancel the plan or use a delay re-plan | P4-K3 |
+| `errors.recommendations.regeneration_pending` | `CONFLICT`, as `message_key` | A solve for this request is already waiting or running | P4-K3 |
 | `errors.baplie_files.duplicate_file` | `CONFLICT`, as the text of `detail` | The same file was already uploaded for this request | P3-H1 |
 | `errors.baplie_files.parse_pending` | `CONFLICT`, as the text of `detail` | Another file of this request still waits for its parse result | P3-H1 |
 | `errors.baplie_files.request_closed` | `VALIDATION_FAILED`, in `errors.berthing_request_id` | A file cannot be uploaded for a closed request | P3-H1 |
@@ -96,6 +98,7 @@ These are message keys, not codes. They give a more specific message under one o
 
 | Version | Date | Change |
 | --- | --- | --- |
+| v1.11 | 2026-12-29 | Added the feature keys `errors.recommendations.plan_confirmed` and `errors.recommendations.regeneration_pending`, returned by the regenerate endpoint (P4-K3). No code, status or existing key changes |
 | v1.10 | 2026-12-12 | `CONFLICT` sends the feature key of the refusing rule as `message_key`; the row said `detail` held it, while the code sent English text (BE-ERR1). No key added or renamed |
 | v1.9 | 2026-12-12 | Added `errors.baplie_files.no_matching_request` and `errors.baplie_files.several_matching_requests`, returned by the BAPLIE auto-match (P3-H2). No code, status or existing key changes |
 | v1.8 | 2026-12-12 | Added the 23 feature keys of FT-06 already in use on `develop` (`errors.vessels.*`, `errors.berthing_requests.*`, `errors.baplie_files.*`; P3-G1, P3-G2, P3-G3, P3-H1, P3-H5, P3-H7, DEC-64), for the FT-06 readiness pack (BE-PK4). No code, status or existing key changes |
