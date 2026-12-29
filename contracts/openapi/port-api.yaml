@@ -8,7 +8,7 @@
 openapi: 3.0.3
 info:
   title: ATLANTECH Port API
-  version: '1.30.0'
+  version: '1.35.0'
   description: |
     The port API used by the web app (Vue) and the mobile app (Flutter).
 
@@ -45,6 +45,8 @@ tags:
     description: User administration, roles and devices for the Port Admin (FR-AC-09 to FR-AC-13).
   - name: Realtime
     description: The dashboard's live update stream (CT-05 `contracts/realtime-sse.md`, DEC-05).
+  - name: Mobile sync
+    description: The field users' tasks and notifications for the mobile app (CT-07 `contracts/sync-events.md`).
 paths:
   /api/v1/auth/login:
     post:
@@ -463,6 +465,135 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/sync/changes:
+    get:
+      tags: [Mobile sync]
+      operationId: syncChanges
+      summary: The field user's tasks and notifications, or what changed since the last call
+      description: >-
+        CT-07 section 4, for the pilot, the tug master and the terminal supervisor, each with their own tasks only.
+        Without `since`: the tasks of confirmed plans, `OVERRIDDEN` and `CANCELLED` ones inside their 24 hours, and the
+        unacknowledged notifications and those of the returned tasks. With `since`: what changed, and in `removed` the
+        tasks whose 24 hours ended. A task or notification may come again, so the app upserts by id.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: The `sync_token` of the last saved answer. An unreadable one is 422; call again without it.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: The changes and the next token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncChanges'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/sync/events:
+    post:
+      tags: [Mobile sync]
+      operationId: sendSyncEvents
+      summary: Send the events made on the device, each applied once
+      description: >-
+        CT-07 sections 1 to 3. Up to 100 events in Outbox order, one result per event in the same order; a rejected one
+        does not stop the next. `client_event_id` replaces `Idempotency-Key`. 422 refuses the whole request.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/SyncEvent'
+      responses:
+        '200':
+          description: One result per event.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SyncEventResult'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+    get:
+      tags: [Mobile sync]
+      operationId: listSyncEvents
+      summary: The caller's own events of a period, newest first
+      description: >-
+        CT-07 section 5. `from` is included and `to` is not, compared with `reported_at`; at most 31 days. Events are
+        kept 12 months.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: A page of events.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SyncEventHistory'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/users:
     get:
       tags: [Users]
@@ -4201,6 +4332,57 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '426':
           $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/berthing-requests/{berthingRequest}/departure:
+    post:
+      tags: [Berthing]
+      operationId: berthingRequestsDeparture
+      summary: Record that the vessel left
+      description: >-
+        Port Authority Staff only (`berthing-requests.manage`). `PLAN_CONFIRMED` to `COMPLETED`, with the plan. 409 while
+        a task of the plan is not `DONE`, while the yard work of a container ship is open, from any other status, or with
+        a stale `version`. A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: string
+      responses:
+        '200':
+          description: The request with its new `version` and its `status_history`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BerthingRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/baplie-files:
     get:
       tags: [BAPLIE]
@@ -5423,6 +5605,41 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /api/v1/berthing-requests/{berthingRequest}/part1-result:
+    get:
+      tags: [Berthing]
+      operationId: berthingRequestPart1Result
+      summary: Show the latest entry-window (Part 1) result of a request
+      description: >-
+        Port Authority Staff only (`entry-window.decide`), CT-20. The latest Part 1 run of the request; 404 when it has none.
+        `run.outcome` tells `WINDOWS_FOUND`, `NO_FEASIBLE_WINDOW` and `ENV_DATA_UNAVAILABLE` apart (FR-EW-07); it is null while the run is `QUEUED` or `RUNNING` and when it `FAILED`.
+        `proposal` is null and every list is empty when the run stored no proposal. With `NO_FEASIBLE_WINDOW` the proposal has blocked periods and no windows, and there is nothing to confirm (DEC-07).
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The latest run and what it stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Part1Result'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/berthing-requests/{berthingRequest}/containers:
     get:
       tags: [BAPLIE]
@@ -5480,6 +5697,111 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /api/v1/berthing-requests/{berthingRequest}/recommendation:
+    get:
+      tags: [Berthing]
+      operationId: berthingRequestRecommendation
+      summary: Show the recommendation (Part 2) of a request and record that it was viewed
+      description: >-
+        Port Authority Staff only (`recommendations.review`), CT-20. The current version with its ranked options, or the
+        older one named by `version_no`. Returning a version records who viewed it (FR-RC-12); a plan is confirmed only
+        from a reviewed version. `run` and `binding_constraints` describe the latest solve that included the request: when
+        it is still queued or running, failed or found no plan, the earlier version stays current (FR-RC-15). With no
+        version at all, `recommendation_id` and the other version fields are null and `options` is empty. 404 when the
+        request was never solved or has no such `version_no`. A `rationale` is null when its template cannot be filled.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: version_no
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: The version and the latest solve.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/berthing-requests/{berthingRequest}/recommendation/regenerate:
+    post:
+      tags: [Berthing]
+      operationId: berthingRequestRecommendationRegenerate
+      summary: Ask for a new recommendation before the plan is confirmed
+      description: >-
+        Port Authority Staff only (`recommendations.review`), FR-RC-15. Allowed while the request is
+        `RECOMMENDATION_GENERATED` or `ENTRY_WINDOW_CONFIRMED`. The answer is 202 with no run id: the solve is sent after
+        the commit, or later while another one is active, and its result arrives by SSE (`RECOMMENDATION_READY` or
+        `RUN_FAILED`). Until then the earlier version stays current; it becomes `REPLACED` only when a new version is
+        written, and stays current when the solve fails or finds no plan. A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegenerateRecommendationRequest'
+      responses:
+        '202':
+          description: The request for a new recommendation is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationRegenerationAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            409 CONFLICT, by `message_key`: `errors.recommendations.plan_confirmed` (cancel the plan or use a delay
+            re-plan), `errors.berthing_requests.illegal_transition` (any other status) or
+            `errors.recommendations.regeneration_pending` (a solve for this request is already waiting or running). Or 409
+            VERSION_CONFLICT when `version` is not the current recommendation's.
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - $ref: '#/components/schemas/RecommendationVersionConflictProblem'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/baplie-files/{baplieFile}/withdraw:
     post:
       tags: [BAPLIE]
@@ -5788,6 +6110,250 @@ components:
         type: string
         enum: ['true']
   schemas:
+    SyncEvent:
+      type: object
+      required: [client_event_id, type, payload, reported_at, client_sent_at, sync_source]
+      properties:
+        client_event_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [STATUS_UPDATE, ACKNOWLEDGE]
+        payload:
+          type: object
+          description: "`{plan_component_id, new_status}` for STATUS_UPDATE, `{notification_id}` for ACKNOWLEDGE."
+          properties:
+            plan_component_id:
+              type: integer
+            new_status:
+              type: string
+              enum: [STARTED, DONE]
+            notification_id:
+              type: integer
+        reported_at:
+          type: string
+          format: date-time
+        client_sent_at:
+          type: string
+          format: date-time
+        sync_source:
+          type: string
+          enum: [MOBILE, TABLET]
+    SyncEventResult:
+      type: object
+      required: [client_event_id, result]
+      properties:
+        client_event_id:
+          type: string
+          format: uuid
+        result:
+          type: string
+          enum: [APPLIED, DUPLICATE, REJECTED]
+        reason_code:
+          type: string
+          enum: [PLAN_CANCELLED, ILLEGAL_TRANSITION, NOT_ASSIGNED, NOT_FOUND, INVALID_EVENT]
+        current:
+          type: object
+          description: With `ILLEGAL_TRANSITION` only, the stored state of the task.
+          required: [status, version]
+          properties:
+            status:
+              type: string
+              enum: [ASSIGNED, STARTED, DONE]
+            version:
+              type: string
+    SyncEventHistory:
+      type: object
+      required: [client_event_id, type, payload, result, reason_code, reported_at, received_at, sync_source, task]
+      properties:
+        client_event_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          nullable: true
+        payload:
+          type: object
+          nullable: true
+        result:
+          type: string
+          enum: [APPLIED, DUPLICATE, REJECTED]
+        reason_code:
+          type: string
+          nullable: true
+        reported_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        sync_source:
+          type: string
+          nullable: true
+        task:
+          type: object
+          nullable: true
+          required: [id, component_type, vessel, berth, terminal]
+          properties:
+            id:
+              type: integer
+            component_type:
+              type: string
+            vessel:
+              type: object
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+                imo_number:
+                  type: string
+                  nullable: true
+            berth:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: integer
+                code:
+                  type: string
+            terminal:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+    SyncChanges:
+      type: object
+      required: [tasks, notifications, removed, sync_token]
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncTask'
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncNotification'
+        removed:
+          type: array
+          items:
+            type: object
+            required: [entity, id]
+            properties:
+              entity:
+                type: string
+                enum: [plan_component]
+              id:
+                type: integer
+        sync_token:
+          type: string
+          description: Opaque. Store it only after saving the answer.
+    SyncTask:
+      type: object
+      required: [id, version, component_type, status, planned_start, planned_end, plan_status, system_label, vessel, berth, terminal, tugboats, pilot]
+      properties:
+        id:
+          type: integer
+        version:
+          type: string
+          example: '2026-11-02T11:40:01.123456Z'
+        component_type:
+          type: string
+          enum: [PILOT, TUG, TERMINAL_OPS]
+        status:
+          type: string
+          enum: [ASSIGNED, STARTED, DONE]
+        planned_start:
+          type: string
+          format: date-time
+        planned_end:
+          type: string
+          format: date-time
+        plan_status:
+          type: string
+          enum: [CONFIRMED, CANCELLED, COMPLETED]
+        system_label:
+          type: string
+          nullable: true
+          enum: [UPDATED, OVERRIDDEN, CANCELLED, null]
+        vessel:
+          type: object
+          required: [id, name, imo_number]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            imo_number:
+              type: string
+              nullable: true
+        berth:
+          type: object
+          nullable: true
+          required: [id, code]
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+        terminal:
+          type: object
+          nullable: true
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        tugboats:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+        pilot:
+          type: object
+          nullable: true
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+    SyncNotification:
+      type: object
+      required: [id, type, related_entity, status, sent_at, acknowledged_at]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        related_entity:
+          type: object
+          required: [type, id]
+          properties:
+            type:
+              type: string
+            id:
+              type: integer
+        status:
+          type: string
+          enum: [SENT, FAILED, ACKNOWLEDGED]
+        sent_at:
+          type: string
+          format: date-time
+        acknowledged_at:
+          type: string
+          format: date-time
+          nullable: true
     DateTime:
       type: string
       format: date-time
@@ -7043,6 +7609,101 @@ components:
         version:
           type: string
           example: '2026-11-27T10:15:04.123456Z'
+    Part1Result:
+      description: The latest Part 1 run of a berthing request (P4-J1, CT-20).
+      type: object
+      required: [run, proposal, windows, blocked_periods, data_sources]
+      properties:
+        run:
+          type: object
+          required: [id, status, outcome, finished_at]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [QUEUED, RUNNING, DONE, FAILED, REPLACED]
+            outcome:
+              type: string
+              nullable: true
+              enum: [WINDOWS_FOUND, NO_FEASIBLE_WINDOW, ENV_DATA_UNAVAILABLE, null]
+            finished_at:
+              allOf:
+                - $ref: '#/components/schemas/DateTime'
+              nullable: true
+        proposal:
+          type: object
+          nullable: true
+          required: [id, version, status, peak_congestion_score]
+          properties:
+            id:
+              type: integer
+            version:
+              type: string
+              description: The CT-01 version token of the proposal.
+            status:
+              type: string
+              enum: [PROPOSED, CONFIRMED, REPLACED, REJECTED]
+            peak_congestion_score:
+              type: number
+              nullable: true
+        windows:
+          type: array
+          description: By `window_start`.
+          items:
+            type: object
+            required: [id, window_start, window_end, confidence]
+            properties:
+              id:
+                type: integer
+              window_start:
+                $ref: '#/components/schemas/DateTime'
+              window_end:
+                $ref: '#/components/schemas/DateTime'
+              confidence:
+                type: number
+                nullable: true
+        blocked_periods:
+          type: array
+          description: By `period_start`.
+          items:
+            type: object
+            required: [period_start, period_end, limiting_constraint]
+            properties:
+              period_start:
+                $ref: '#/components/schemas/DateTime'
+              period_end:
+                $ref: '#/components/schemas/DateTime'
+              limiting_constraint:
+                type: object
+                required: [id, code]
+                properties:
+                  id:
+                    type: integer
+                    description: '`constraint_types.id`.'
+                  code:
+                    type: string
+        data_sources:
+          type: array
+          description: Empty without a proposal; otherwise one `FORECAST` and one `TIDE` entry. The age is the time since `pulled_at`.
+          items:
+            type: object
+            required: [kind, source, provider_rank, pulled_at, data_stale]
+            properties:
+              kind:
+                type: string
+                enum: [FORECAST, TIDE]
+              source:
+                type: string
+                description: The weather provider, or the label of the tide constituent set.
+              provider_rank:
+                type: string
+                nullable: true
+                enum: [PRIMARY, SECONDARY, MANUAL, null]
+              pulled_at:
+                $ref: '#/components/schemas/DateTime'
+              data_stale:
+                type: boolean
     CustomsApprovalAccepted:
       description: The answer to customs approval (P3-I7).
       allOf:
@@ -7271,6 +7932,200 @@ components:
         message:
           type: string
           description: The parser's English text, shown as it is.
+    RegenerateRecommendationRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: string
+          nullable: true
+          description: The `version` of the recommendation last read, not of the berthing request. Null when the request has no recommendation yet.
+        context_note:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: Kept in the logs of the solve only. It does not change the result.
+    RecommendationRegenerationAccepted:
+      type: object
+      required: [accepted]
+      properties:
+        accepted:
+          type: boolean
+          enum: [true]
+    RecommendationVersionConflictProblem:
+      description: 409 VERSION_CONFLICT; `current` is the current recommendation, with nulls when the request has none.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [current]
+          properties:
+            current:
+              type: object
+              required: [id, version]
+              properties:
+                id:
+                  type: integer
+                  nullable: true
+                version:
+                  type: string
+                  format: date-time
+                  nullable: true
+    Recommendation:
+      description: One recommendation version of a berthing request with the latest solve (P4-K2, CT-20).
+      type: object
+      required: [run, recommendation_id, version, version_no, status, source, purpose, binding_constraints, options, versions]
+      properties:
+        run:
+          type: object
+          required: [id, status, outcome, reason_code]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [QUEUED, RUNNING, OPTIMAL, FEASIBLE, INFEASIBLE, ERROR]
+            outcome:
+              type: string
+              nullable: true
+              description: The outcome of this request, not of the whole solve (CT-10).
+              enum: [SOLVED, FIFO_FALLBACK, NO_FEASIBLE_PLAN, NOT_SOLVED, GENERATION_FAILED, null]
+            reason_code:
+              type: string
+              nullable: true
+              description: Only with `NOT_SOLVED`, for example `MISSING_MOVES`.
+        recommendation_id:
+          type: integer
+          nullable: true
+        version:
+          type: string
+          nullable: true
+          description: The CT-01 version token.
+        version_no:
+          type: integer
+          nullable: true
+          description: Number of the version within its request, from 1. Not sent back in writes.
+        status:
+          type: string
+          nullable: true
+          enum: [PENDING_REVIEW, CONFIRMED, REJECTED, INVALIDATED, REPLACED, MODIFIED_BY_STAFF, null]
+        source:
+          type: string
+          nullable: true
+          description: '`FIFO` is the fallback after a solver technical failure.'
+          enum: [AI, FIFO, null]
+        purpose:
+          type: string
+          nullable: true
+          enum: [INITIAL, DELAY_REPLAN, null]
+        binding_constraints:
+          type: array
+          description: Why the latest solve found no plan for this request (CT-10); otherwise empty.
+          items:
+            type: object
+            required: [kind, constraint_type_code, detail]
+            properties:
+              kind:
+                type: string
+                description: '`SAFETY` or `STRUCTURAL`.'
+              constraint_type_code:
+                type: string
+              detail:
+                type: string
+                description: English diagnostic text.
+        options:
+          type: array
+          description: By `rank`.
+          items:
+            type: object
+            required: [id, rank, berth, planned_start, planned_end, pilot, tugs, service_time_method, service_time_p50_hours, service_time_p90_hours, delay_risk, objective_score, rationale, factors]
+            properties:
+              id:
+                type: integer
+              rank:
+                type: integer
+              berth:
+                type: object
+                required: [id, code]
+                properties:
+                  id:
+                    type: integer
+                  code:
+                    type: string
+              planned_start:
+                $ref: '#/components/schemas/DateTime'
+              planned_end:
+                $ref: '#/components/schemas/DateTime'
+              pilot:
+                type: object
+                nullable: true
+                required: [id]
+                properties:
+                  id:
+                    type: integer
+                    description: The pilot's `users.id`.
+              tugs:
+                type: array
+                items:
+                  type: object
+                  required: [id]
+                  properties:
+                    id:
+                      type: integer
+              service_time_method:
+                type: string
+                enum: [FORMULA, ML]
+              service_time_p50_hours:
+                type: number
+              service_time_p90_hours:
+                type: number
+                nullable: true
+              delay_risk:
+                type: number
+                nullable: true
+              objective_score:
+                type: number
+                nullable: true
+              rationale:
+                type: string
+                nullable: true
+                description: The fixed template filled with the worker's values; times are port local time.
+              factors:
+                type: array
+                description: The constraints and objective terms that drove the solve.
+                items:
+                  type: object
+                  required: [type, code, value]
+                  properties:
+                    type:
+                      type: string
+                      enum: [CONSTRAINT, OBJECTIVE_TERM]
+                    code:
+                      type: string
+                    value:
+                      type: number
+                      nullable: true
+        versions:
+          type: array
+          description: Every version of the request, newest first.
+          items:
+            type: object
+            required: [recommendation_id, version_no, status, source, purpose, generated_at]
+            properties:
+              recommendation_id:
+                type: integer
+              version_no:
+                type: integer
+              status:
+                type: string
+                enum: [PENDING_REVIEW, CONFIRMED, REJECTED, INVALIDATED, REPLACED, MODIFIED_BY_STAFF]
+              source:
+                type: string
+                enum: [AI, FIFO]
+              purpose:
+                type: string
+                enum: [INITIAL, DELAY_REPLAN]
+              generated_at:
+                $ref: '#/components/schemas/DateTime'
     ManifestContainer:
       type: object
       description: One manifest line. Commercially sensitive.
