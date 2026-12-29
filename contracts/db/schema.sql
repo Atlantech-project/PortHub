@@ -1622,6 +1622,28 @@ CREATE TABLE `storage_types` (
   UNIQUE KEY `code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sync_event_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sync_event_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `client_event_id` char(36) NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `type` varchar(40) DEFAULT NULL COMMENT 'As sent; may be invalid on a rejected event',
+  `payload` json DEFAULT NULL COMMENT 'As sent',
+  `result` enum('APPLIED','DUPLICATE','REJECTED') NOT NULL,
+  `reason_code` enum('PLAN_CANCELLED','ILLEGAL_TRANSITION','NOT_ASSIGNED','NOT_FOUND','INVALID_EVENT') DEFAULT NULL,
+  `reported_at` datetime(6) DEFAULT NULL COMMENT 'UTC, device time; NULL when it could not be read',
+  `client_sent_at` datetime(6) DEFAULT NULL,
+  `received_at` datetime(6) NOT NULL,
+  `sync_source` varchar(10) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_sel_event` (`client_event_id`),
+  KEY `idx_sel_user_reported` (`user_id`,`reported_at`),
+  KEY `idx_sel_received` (`received_at`),
+  CONSTRAINT `fk_sel_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Mobile sync events and their first result (DEC-63). Backend only; purged after 12 months.';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `tank_details`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1638,6 +1660,23 @@ CREATE TABLE `tank_details` (
   CONSTRAINT `chk_td_pressure` CHECK (((`max_pressure_bar` is null) or (`max_pressure_bar` > 0))),
   CONSTRAINT `chk_td_temp` CHECK (((`min_temperature` is null) or (`max_temperature` is null) or (`min_temperature` <= `max_temperature`)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `task_labels`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `task_labels` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `plan_component_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `label` enum('UPDATED','OVERRIDDEN','CANCELLED') DEFAULT NULL COMMENT 'NULL = cleared; the row stays so the tablet learns it. CANCELLED follows from the plan and is not written',
+  `set_at` datetime(6) NOT NULL COMMENT 'UTC. An OVERRIDDEN task leaves the list 24 hours later',
+  `updated_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_tl_component_user` (`plan_component_id`,`user_id`),
+  KEY `idx_tl_user` (`user_id`,`updated_at`),
+  CONSTRAINT `fk_tl_component` FOREIGN KEY (`plan_component_id`) REFERENCES `plan_components` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tl_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='system_label of a field task per user (P5-O1). Backend only; no worker grant.';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `terminal_cargo_types`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
