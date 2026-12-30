@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Version | v1.11 |
+| Version | v1.12 |
 | Status | Approved |
 | Owner | Backend Team |
 | Reviewers | Frontend Team · Mobile Team, critical changes only ([README](README.md)) |
@@ -32,6 +32,7 @@ A new code is added in the PR of the task that introduces it, with a minor versi
 | `METHOD_NOT_ALLOWED` | `errors.method_not_allowed` | 405 | Wrong method; the `Allow` header lists the valid ones | P1-A2 |
 | `VERSION_CONFLICT` | `errors.version_conflict` | 409 | The version token is stale; the body carries `current` | P1-A2 |
 | `CONFLICT` | `errors.conflict` | 409 | A business rule refuses the change in the record's current state; `message_key` is then the feature key that says which (below), and `errors.conflict` only for a write that lost a race | P2-E1, BE-ERR1 |
+| `RESOURCE_UNAVAILABLE` | `errors.resource_unavailable` | 409 | A berth, tug or pilot is not available for the job (DEC-32). The body lists each one in `resources`, as `{ "type": "BERTH" \| "TUG" \| "PILOT", "id" }`, and never names the vessel that holds it | P4-L1 |
 | `SESSION_EXPIRED` | `errors.session_expired` | 419 | CSRF token missing or stale on a web request; fetch a new CSRF cookie and retry | P1-C1 |
 | `VALIDATION_FAILED` | `errors.validation_failed` | 422 | The data is not valid; the body carries `errors` | P1-A2 |
 | `IDEMPOTENCY_KEY_REUSED` | `errors.idempotency_key_reused` | 422 | The `Idempotency-Key` was already used with a different request (body, path or method) | P1-A2 |
@@ -84,8 +85,13 @@ These are message keys, not codes. They give a more specific message under one o
 | `errors.berthing_requests.voyage_taken` | `CONFLICT`, as the text of `detail` | The vessel already has an open request with this carrier voyage number (DEC-64) | DEC-64 |
 | `errors.berthing_requests.reason_required` | `VALIDATION_FAILED`, in `errors.reason` | Return, reject and cancel need a reason | P3-G2, P3-G3 |
 | `errors.berthing_requests.reason_too_long` | `VALIDATION_FAILED`, in `errors.reason` | The reason cannot be longer than 500 characters | P3-G2, P3-G3 |
-| `errors.recommendations.plan_confirmed` | `CONFLICT`, as `message_key` | A new recommendation cannot be asked for: the plan is confirmed. Cancel the plan or use a delay re-plan | P4-K3 |
+| `errors.recommendations.plan_confirmed` | `CONFLICT`, as `message_key` | The plan is already confirmed, so no new recommendation can be asked for and no second plan confirmed. Cancel the plan or use a delay re-plan | P4-K3, P4-L1 |
 | `errors.recommendations.regeneration_pending` | `CONFLICT`, as `message_key` | A solve for this request is already waiting or running | P4-K3 |
+| `errors.recommendations.not_confirmable` | `CONFLICT`, as `message_key` | The newest version was invalidated or rejected, so there is nothing to confirm; ask for a new recommendation | P4-L1 |
+| `errors.recommendations.not_reviewed` | `CONFLICT`, as `message_key` | This user has not read the current version yet. Reading the recommendation records it (FR-PL-01, FR-RC-12) | P4-L1 |
+| `errors.recommendations.option_incomplete` | `CONFLICT`, as `message_key` | The option has no pilot | P4-L1 |
+| `errors.recommendations.option_expired` | `CONFLICT`, as `message_key` | The option starts in the past | P4-L1 |
+| `errors.recommendations.option_not_in_version` | `VALIDATION_FAILED`, in `errors.recommendation_option_id` | The option is not one of the current version | P4-L1 |
 | `errors.baplie_files.duplicate_file` | `CONFLICT`, as the text of `detail` | The same file was already uploaded for this request | P3-H1 |
 | `errors.baplie_files.parse_pending` | `CONFLICT`, as the text of `detail` | Another file of this request still waits for its parse result | P3-H1 |
 | `errors.baplie_files.request_closed` | `VALIDATION_FAILED`, in `errors.berthing_request_id` | A file cannot be uploaded for a closed request | P3-H1 |
@@ -98,6 +104,7 @@ These are message keys, not codes. They give a more specific message under one o
 
 | Version | Date | Change |
 | --- | --- | --- |
+| v1.12 | 2026-12-30 | Added `RESOURCE_UNAVAILABLE` 409 with `resources[]` (DEC-32), and five feature keys `errors.recommendations.*`, returned when a plan is confirmed (P4-L1). `plan_confirmed` is now returned there too. No existing code, status or key changes |
 | v1.11 | 2026-12-29 | Added the feature keys `errors.recommendations.plan_confirmed` and `errors.recommendations.regeneration_pending`, returned by the regenerate endpoint (P4-K3). No code, status or existing key changes |
 | v1.10 | 2026-12-12 | `CONFLICT` sends the feature key of the refusing rule as `message_key`; the row said `detail` held it, while the code sent English text (BE-ERR1). No key added or renamed |
 | v1.9 | 2026-12-12 | Added `errors.baplie_files.no_matching_request` and `errors.baplie_files.several_matching_requests`, returned by the BAPLIE auto-match (P3-H2). No code, status or existing key changes |
