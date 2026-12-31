@@ -8,7 +8,7 @@
 openapi: 3.0.3
 info:
   title: ATLANTECH Port API
-  version: '1.37.0'
+  version: '1.41.0'
   description: |
     The port API used by the web app (Vue) and the mobile app (Flutter).
 
@@ -47,6 +47,9 @@ tags:
     description: >-
       The dashboard's live update stream (CT-05 `contracts/realtime-sse.md`, DEC-05), and the channel signature of the
       mobile WebSocket (CT-06 `contracts/realtime-mobile.md`).
+  - name: Dispatch
+    description: Who works on each part of a confirmed plan. Today the yard supervisors of a container terminal and
+      their shifts (P5-M4, P5-M5).
   - name: Mobile sync
     description: The field users' tasks and notifications for the mobile app (CT-07 `contracts/sync-events.md`).
 paths:
@@ -1777,6 +1780,308 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/terminals/{terminal}/operations-tasks:
+    get:
+      tags: [Dispatch]
+      operationId: terminalOperationsTasksList
+      summary: List the yard tasks of a terminal
+      description: >-
+        The yard work of container ships at this container terminal, one task per plan (ability `port-state.read`); a
+        terminal-scoped role gets 403 for another terminal. `state=open` (default) lists the work still to do of confirmed
+        plans, the next ship first; `state=done` lists every executed task, whatever became of its plan, the latest first. A report from the tablet changes `status`
+        without a new `version`, and no live event tells about it.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TerminalId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, done]
+            default: open
+        - name: supervisor_user_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: unassigned
+          in: query
+          required: false
+          description: '`1` for the tasks with nobody on them, `0` for the others.'
+          schema:
+            type: integer
+            enum: [0, 1]
+      responses:
+        '200':
+          description: A page of yard tasks.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/YardTask'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/terminals/{terminal}/supervisors:
+    get:
+      tags: [Dispatch]
+      operationId: terminalSupervisorsList
+      summary: List the supervisors of a terminal
+      description: >-
+        The active users with the role TERMINAL_SUPERVISOR at this terminal, by name (ability `port-state.read`): who may be
+        put on a yard task. A terminal-scoped role gets 403 for another terminal.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TerminalId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: at
+          in: query
+          required: false
+          description: The time that `on_shift` is about; now when left out. For a ship that comes later, its `planned_start`.
+          schema:
+            $ref: '#/components/schemas/DateTime'
+      responses:
+        '200':
+          description: A page of supervisors.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TerminalSupervisor'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/terminals/{terminal}/supervisor-assignments:
+    post:
+      tags: [Dispatch]
+      operationId: terminalSupervisorAssignmentsCreate
+      summary: Put a supervisor on one or more yard tasks
+      description: >-
+        CT Operation Planner of the terminal (ability `terminal-ops.assign`). The first assignment, a change on one ship and
+        the handover of a whole shift are this same call. All tasks are saved, or none. A STARTED task may be handed over and
+        stays STARTED. The choice stands until the end of the shift it was made for (when the ship comes more than one
+        shift early: of the shift in which its work started); then the roster decides again, so choosing
+        the present supervisor again keeps them for one more shift. Somebody who is not on shift may be chosen. A supervisor may have several ships, and
+        a task cannot be left with nobody. The old and the new supervisor get `TASK_UPDATED` (CT-06), and the office gets
+        `ASSIGNMENT_CHANGED` (CT-05) for each changed task. A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TerminalId'
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignSupervisorRequest'
+      responses:
+        '200':
+          description: The tasks in the order they were sent, with their new `version`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/YardTask'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            409 VERSION_CONFLICT when a task changed since it was read (`current` names the first one), or 409 CONFLICT:
+            `errors.terminal_tasks.done` (the work is executed), `errors.terminal_tasks.not_open` (the plan was cancelled or
+            completed) or `errors.terminals.terminal_inactive`.
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/VersionConflictProblem'
+                  - $ref: '#/components/schemas/Problem'
+        '422':
+          description: >-
+            `errors.terminal_tasks.supervisor_unavailable` on `supervisor_user_id` when the person is not an active supervisor
+            of this terminal; `validation.exists` on `tasks.N.id` when it is not a yard task of this terminal.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/terminals/{terminal}/supervisor-schedules:
+    get:
+      tags: [Dispatch]
+      operationId: terminalSupervisorSchedulesList
+      summary: List the shifts of the yard supervisors
+      description: >-
+        Which supervisor of this terminal works which port shift, in a port-local date range of at most 62 days, ordered by
+        date, shift start time and id (ability `port-state.read`). A terminal-scoped role gets 403 for another terminal.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TerminalId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/ScheduleFrom'
+        - $ref: '#/components/parameters/ScheduleTo'
+        - $ref: '#/components/parameters/ScheduleUserId'
+        - $ref: '#/components/parameters/SchedulePortShiftId'
+      responses:
+        '200':
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ShiftScheduleEntry'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+    post:
+      tags: [Dispatch]
+      operationId: terminalSupervisorSchedulesCreate
+      summary: Put yard supervisors on shifts
+      description: >-
+        CT Administrator of the terminal (ability `supervisor-roster.manage`). The rules of `pilot-schedules`: up to 100 entries,
+        saved whole or not at all, refused with 422 on `entries.N.*`. The person must be an active supervisor of this terminal
+        (`errors.schedules.person_unavailable`). A shift may have several supervisors. With exactly one, the system puts them on
+        the yard tasks within about a minute; with several, the officer chooses. 409 CONFLICT in an inactive terminal. A Bearer
+        request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TerminalId'
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShiftScheduleRequest'
+      responses:
+        '201':
+          description: The saved entries, in the order sent (no `meta`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedShiftScheduleEntries'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/terminals/{terminal}/supervisor-schedules/{supervisorSchedule}:
+    delete:
+      tags: [Dispatch]
+      operationId: terminalSupervisorSchedulesDelete
+      summary: Take a yard supervisor off a shift
+      description: >-
+        409 CONFLICT `errors.schedules.last_supervisor` for the only supervisor of a shift that has yard work: add another one
+        first. An entry dated before today in port time is history (422 `errors.schedules.past_date` on `shift_date`). A Bearer
+        request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TerminalId'
+        - name: supervisorSchedule
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
         '426':
           $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/terminals/{terminal}/equipment:
@@ -5688,6 +5993,173 @@ paths:
           $ref: '#/components/responses/SessionExpired'
         '426':
           $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/entry-window-proposals/{entryWindowProposal}/reject:
+    post:
+      tags: [Berthing]
+      operationId: entryWindowProposalsReject
+      summary: Reject all entry windows of a proposal
+      description: >-
+        Port Authority Staff only (`entry-window.decide`), FR-EW-12. The proposal of the latest Part 1 run becomes
+        `REJECTED` with the reason, also when it has no window; the request stays `CUSTOMS_APPROVED`. `version` is the
+        proposal's. A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: entryWindowProposal
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryWindowReason'
+      responses:
+        '200':
+          description: The latest result, with the rejected proposal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Part1Result'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            409 VERSION_CONFLICT for a stale `version`, or 409 CONFLICT by `message_key`:
+            `errors.entry_windows.not_open` (already decided or replaced), `errors.entry_windows.not_latest_result` (a
+            newer run exists) or `errors.berthing_requests.illegal_transition` (the request is not `CUSTOMS_APPROVED`).
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - $ref: '#/components/schemas/VersionConflictProblem'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/berthing-requests/{berthingRequest}/recompute-windows:
+    post:
+      tags: [Berthing]
+      operationId: berthingRequestRecomputeWindows
+      summary: Calculate the entry windows again
+      description: >-
+        Port Authority Staff only (`entry-window.decide`), FR-EW-13. Only while the request is `CUSTOMS_APPROVED`. A new
+        Part 1 run is created `QUEUED`; a queued or running one becomes `REPLACED`. The answer is 202; the result arrives
+        by SSE (`ENTRY_WINDOW_READY` or `RUN_FAILED`). A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BerthingRequestVersion'
+      responses:
+        '202':
+          description: The request with its `status_history`, and the queued Part 1 run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomsApprovalAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '409 CONFLICT (`errors.berthing_requests.illegal_transition`) when the request is not `CUSTOMS_APPROVED`, or 409 VERSION_CONFLICT for a stale `version`.'
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - $ref: '#/components/schemas/VersionConflictProblem'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/berthing-requests/{berthingRequest}/reopen-window:
+    post:
+      tags: [Berthing]
+      operationId: berthingRequestReopenWindow
+      summary: Reopen a confirmed entry window
+      description: >-
+        Port Authority Staff only (`entry-window.decide`), FR-EW-14, with a mandatory reason. While no plan is confirmed:
+        from `ENTRY_WINDOW_CONFIRMED` or `RECOMMENDATION_GENERATED` back to `CUSTOMS_APPROVED`. The confirmed proposal
+        becomes `REPLACED`, the current recommendation `INVALIDATED`, and a new Part 1 run is created `QUEUED`. The answer
+        is 202; the result arrives by SSE (`REQUEST_STATUS_CHANGED` now, then `ENTRY_WINDOW_READY` or `RUN_FAILED`).
+        `version` is the request's. A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BerthingRequestReason'
+      responses:
+        '202':
+          description: The request with its new `version` and its `status_history`, and the queued Part 1 run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomsApprovalAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            409 VERSION_CONFLICT for a stale `version`, or 409 CONFLICT by `message_key`:
+            `errors.entry_windows.plan_confirmed`, `errors.entry_windows.solve_running` (a solve of this request is
+            queued or running: wait for its result) or `errors.berthing_requests.illegal_transition` (any other status).
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - $ref: '#/components/schemas/VersionConflictProblem'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/berthing-requests/{berthingRequest}/containers:
     get:
       tags: [BAPLIE]
@@ -5913,6 +6385,65 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/Problem'
                   - $ref: '#/components/schemas/RecommendationVersionConflictProblem'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/entry-window-proposals/{entryWindowProposal}/confirm:
+    post:
+      tags: [Berthing]
+      operationId: entryWindowProposalsConfirm
+      summary: Confirm one entry window of a Part 1 result
+      description: >-
+        Port Authority Staff only (`entry-window.decide`), FR-EW-10, FR-EW-11. In one transaction the proposal becomes
+        `CONFIRMED`, the request `ENTRY_WINDOW_CONFIRMED`, and the Part 2 recommendation is asked for. It is sent after
+        the commit, or later while another solve is active or while a container ship has no `ACTIVE` BAPLIE, and its
+        result arrives by SSE. `version` is the proposal's, from `part1-result`. A Bearer request needs an
+        `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: entryWindowProposal
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmEntryWindowRequest'
+      responses:
+        '200':
+          description: The request with its new `status` and its `status_history`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BerthingRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            409 CONFLICT, by `message_key`: `errors.entry_windows.not_latest_result` (not a window of the latest run's
+            proposal), `errors.entry_windows.not_open`, `errors.entry_windows.window_passed`,
+            `errors.entry_windows.forecast_outdated` (recompute) or `errors.berthing_requests.illegal_transition` (the
+            request is not `CUSTOMS_APPROVED`). Or 409 VERSION_CONFLICT for a stale `version`.
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - $ref: '#/components/schemas/VersionConflictProblem'
         '419':
           $ref: '#/components/responses/SessionExpired'
         '422':
@@ -7084,6 +7615,116 @@ components:
           type: string
         unit:
           $ref: '#/components/schemas/CapabilityUnit'
+    YardTask:
+      type: object
+      required: [id, version, status, vessel, berth, planned_start, planned_end, berthing_request_id, operational_plan_id, supervisor, assigned_by, assigned_at, attention]
+      properties:
+        id:
+          type: integer
+          description: The plan component, the same id as on the supervisor's tablet (CT-07).
+        version:
+          type: string
+          example: '2026-12-29T18:20:00.123456Z'
+        status:
+          type: string
+          enum: [UNASSIGNED, ASSIGNED, STARTED, DONE]
+        vessel:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        berth:
+          type: object
+          nullable: true
+          required: [id, code]
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+        planned_start:
+          $ref: '#/components/schemas/DateTime'
+        planned_end:
+          $ref: '#/components/schemas/DateTime'
+        berthing_request_id:
+          type: integer
+        operational_plan_id:
+          type: integer
+        supervisor:
+          description: Null when nobody is assigned.
+          type: object
+          nullable: true
+          required: [id, name, is_available]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            is_available:
+              type: boolean
+              description: False when the account is off, or no longer a supervisor of this terminal.
+        assigned_by:
+          description: The officer who chose the supervisor. Null with a `supervisor` means the system assigned them from the shifts.
+          type: object
+          nullable: true
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        assigned_at:
+          type: string
+          format: date-time
+          nullable: true
+        attention:
+          type: string
+          nullable: true
+          description: Why an open task needs the officer. More values may be added; treat an unknown one as "needs attention".
+          enum: [UNASSIGNED, SUPERVISOR_UNAVAILABLE, SHIFT_ENDED, null]
+    TerminalSupervisor:
+      type: object
+      required: [id, name, is_active, open_tasks, on_shift]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        is_active:
+          type: boolean
+          description: Always true; only active supervisors are listed.
+        open_tasks:
+          type: integer
+          description: How many open yard tasks this supervisor has now.
+        on_shift:
+          type: boolean
+          description: Whether the roster has them on shift at `at`.
+    AssignSupervisorRequest:
+      type: object
+      required: [supervisor_user_id, tasks]
+      properties:
+        supervisor_user_id:
+          type: integer
+          minimum: 1
+        tasks:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: Each task once.
+          items:
+            type: object
+            required: [id, version]
+            additionalProperties: false
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              version:
+                type: string
+                description: The `version` of the task as it was read.
     Equipment:
       type: object
       required: [id, terminal_id, equipment_category, quantity, maintenance_quantity, blocked_quantity, available_quantity, capabilities, version]
@@ -7782,6 +8423,16 @@ components:
         version:
           type: string
           example: '2026-11-27T10:15:04.123456Z'
+    ConfirmEntryWindowRequest:
+      type: object
+      required: [window_id, version]
+      properties:
+        window_id:
+          type: integer
+          description: A window of the proposal, from `part1-result`.
+        version:
+          type: string
+          description: The proposal's `version`, from `part1-result`.
     Part1Result:
       description: The latest Part 1 run of a berthing request (P4-J1, CT-20).
       type: object
@@ -8641,6 +9292,16 @@ components:
         version:
           type: string
           description: The `version` last read.
+    EntryWindowReason:
+      type: object
+      required: [version, reason]
+      properties:
+        version:
+          type: string
+          description: The `version` of the proposal in the Part 1 result.
+        reason:
+          type: string
+          maxLength: 500
     BerthingRequestReason:
       type: object
       required: [version, reason]
@@ -9629,7 +10290,7 @@ components:
             properties:
               user_id:
                 type: integer
-                description: A pilot (on `/pilot-schedules`) or a tug master (on `/tug-master-schedules`).
+                description: A pilot (on `/pilot-schedules`), a tug master (on `/tug-master-schedules`) or a yard supervisor (on `/terminals/{terminal}/supervisor-schedules`).
               shift_date:
                 type: string
                 format: date
