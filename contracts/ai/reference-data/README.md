@@ -35,8 +35,10 @@ QA evaluates algorithms against two topologies:
 
 ## 4. Dataset specifications
 
-### 4.1 Berth datasets (`berths-minimum.csv`, `berths-reference.csv`)
-Columns:
+See [PROVENANCE_REGISTER.md](PROVENANCE_REGISTER.md) for the complete 15-file QA-AI3 dataset inventory, published vs synthetic provenance breakdown, and SHA-256 verification checksums. Validation is automated by `contracts/qa/automation/validate_reference_data_ct25.py`.
+
+### 4.1 Terminal and berth datasets (`terminals-minimum.csv`, `terminals-reference.csv`, `berths-minimum.csv`, `berths-reference.csv`)
+Berth columns:
 - `berth_code`: string, unique identifier within the port (e.g. `B01`, `DCT-01`).
 - `terminal_code`: string, foreign key identifying owning terminal (e.g. `T1`, `DCT`).
 - `length_m`: decimal, physical berth length in meters.
@@ -46,12 +48,16 @@ Columns:
 - `source`: string, provenance description.
 - `is_synthetic`: boolean (`true` or `false`).
 
-### 4.2 Safety thresholds dataset (`safety-thresholds.csv`)
-Columns:
-- `parameter`: string code (`WIND_SPEED_MAX_KTS`, `WIND_GUST_MAX_KTS`, `WAVE_HEIGHT_MAX_M`, `VISIBILITY_MIN_NM`, `UKC_MIN_M`).
-- `operation_type`: string (`BERTHING`, `UNBERTHING`, `CANAL_TRANSIT`, `GENERAL`).
-- `vessel_type`: string (`ALL`, `CONTAINER`, `TANKER`, `BULK`).
-- `threshold_value`: decimal, numerical limit.
-- `unit`: string (`KTS`, `M`, `NM`).
-- `source`: string, provenance documentation.
-- `is_synthetic`: boolean (`true` or `false`).
+### 4.2 Navigation channels, tugs, pilot limits, tide harmonics, and safety thresholds
+- `channels-minimum.csv` & `channels-reference.csv` (+ `channel-waypoints-minimum.csv`, `channel-waypoints-reference.csv`): fairway dimensions (`depth_datum = LAT`), speed limit, and sequential coordinates.
+- `tugboats-minimum.csv` & `tugboats-reference.csv`: bollard pull ratings and operational status.
+- `pilot-rank-limits-minimum.csv` & `pilot-rank-limits-reference.csv`: LOA thresholds per `FIRST`, `SECOND`, `THIRD` ranks.
+- `tide-constituents-minimum.csv` & `tide-constituents-reference.csv`: harmonic amplitude, phase lag, and speed (`LAT`).
+- `safety-thresholds.csv` columns:
+  - `parameter`: string code (`WIND_SPEED_MAX_KTS`, `WIND_GUST_MAX_KTS`, `WAVE_HEIGHT_MAX_M`, `VISIBILITY_MIN_NM`, `UKC_MIN_M`).
+  - `operation_type`: string (`BERTHING`, `UNBERTHING`, `CANAL_TRANSIT`, `GENERAL`).
+  - `vessel_type`: string (`ALL`, `CONTAINER`, `TANKER`, `BULK`).
+  - `threshold_value`: decimal, numerical limit.
+  - `unit`: string (`KTS`, `M`, `NM`).
+  - `source`: string, provenance documentation.
+  - `is_synthetic`: boolean (`true` or `false`).

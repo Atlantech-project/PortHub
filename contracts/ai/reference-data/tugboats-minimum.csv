@@ -1,0 +1,4 @@
+tug_code,name,tug_power,tug_power_unit,status,source,is_synthetic
+TUG-MIN-01,Minimum Tug 01,45.0,BOLLARD_PULL_TONNES,AVAILABLE,"CT-25 Minimum Scale Tug Fleet Fixture",true
+TUG-MIN-02,Minimum Tug 02,55.0,BOLLARD_PULL_TONNES,AVAILABLE,"CT-25 Minimum Scale Tug Fleet Fixture",true
+TUG-MIN-03,Minimum Tug 03,65.0,BOLLARD_PULL_TONNES,AVAILABLE,"CT-25 Minimum Scale Tug Fleet Fixture",true
