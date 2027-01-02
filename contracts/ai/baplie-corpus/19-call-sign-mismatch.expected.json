@@ -1,0 +1,16 @@
+{
+  "file": "19-call-sign-mismatch.edi",
+  "expected_outcome": "PARSED",
+  "expected_parse_status": "PARSED",
+  "vessel_imo": null,
+  "containers": 1,
+  "issues": [
+    {
+      "severity": "WARNING",
+      "code": "CALL_SIGN_MISMATCH",
+      "segment_ref": "TDT+20+019A+1++MSC:172:20+++3FAB9:103::MSC ALEXANDRIA",
+      "message": "Call sign in BAPLIE file (3FAB9) differs from the registered call sign (3FAB7)"
+    }
+  ],
+  "is_synthetic": true
+}

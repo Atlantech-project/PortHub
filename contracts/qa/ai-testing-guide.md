@@ -114,9 +114,11 @@ Every AI worker must maintain an active heartbeat in Redis:
 ## 7. BAPLIE test corpus (CT-24)
 
 ### 7.1 Supported versions and format
-Per contract CT-12, the EDI parser supports:
+Per contract CT-12 v1.2 (DEC-64), the EDI parser supports:
 - SMDG BAPLIE version 2.2.1 (UN/EDIFACT D.95B with VGM), identified by `UNH...BAPLIE:D:95B:UN:SMDG22`.
 - SMDG BAPLIE version 3.1.1 (UN/EDIFACT D.13B with VGM), identified by `UNH...BAPLIE:D:13B:UN:SMDG31`.
+
+In `TDT+20` C222, a 7-digit vessel identifier is treated as an IMO number only when it satisfies the IMO check-digit formula; otherwise a call sign with qualifier `103` (2.x) or `CALLSIGN` (3.x) is compared against `vessels.call_sign`, emitting `WARNING` `CALL_SIGN_MISMATCH` on mismatch while keeping outcome `PARSED`.
 
 Every test case in the corpus consists of two companion files:
 1. `<case-name>.edi`: the test EDI message.
@@ -145,14 +147,14 @@ Permitted combinations:
 - `expected_outcome = "QUARANTINED"`, `expected_parse_status = "QUARANTINED"`: Valid EDI structure with domain errors, parsed data written to `staged_payload`, zero containers committed.
 - `expected_outcome = "REJECTED"`, `expected_parse_status = "FAILED"`: Non-EDIFACT, wrong message type, or unsupported BAPLIE version.
 
-### 7.2 Standard corpus test cases (18 test cases)
+### 7.2 Standard corpus test cases (19 test cases)
 
 | Case ID | Case Name | Format / Version | Injected Characteristic | Expected Outcome | Expected Parse Status | Key Assertions / Issues |
 | --- | --- | --- | --- | --- | --- | --- |
 | 01 | `01-valid-221` | SMDG 2.2.1 (D.95B) | Clean valid file with VGM | `PARSED` | `PARSED` | All containers loaded; 0 errors, 0 warnings |
 | 02 | `02-valid-311` | SMDG 3.1.1 (D.13B) | Clean valid file with VGM | `PARSED` | `PARSED` | All containers loaded; 0 errors, 0 warnings |
 | 03 | `03-valid-with-warnings` | SMDG 2.2.1 (D.95B) | Container check digit mismatch | `PARSED` | `PARSED` | Loaded; WARNING `CHECK_DIGIT_MISMATCH` |
-| 04 | `04-imo-mismatch` | SMDG 2.2.1 (D.95B) | Vessel IMO differs from request | `QUARANTINED` | `QUARANTINED` | Staged; ERROR `IMO_MISMATCH` |
+| 04 | `04-imo-mismatch` | SMDG 2.2.1 (D.95B) | Valid-checksum vessel IMO (`9123453`) differs from request | `QUARANTINED` | `QUARANTINED` | Staged; ERROR `IMO_MISMATCH` |
 | 05 | `05-duplicate-container` | SMDG 2.2.1 (D.95B) | Duplicate container number in file | `QUARANTINED` | `QUARANTINED` | Staged; ERROR `DUPLICATE_CONTAINER_NUMBER` |
 | 06 | `06-unknown-iso-size-type` | SMDG 2.2.1 (D.95B) | Invalid ISO code (e.g. `45X9`) | `QUARANTINED` | `QUARANTINED` | Staged; ERROR `UNKNOWN_SIZE_TYPE` |
 | 07 | `07-unknown-imdg-class` | SMDG 2.2.1 (D.95B) | Unrecognized IMDG hazard code | `QUARANTINED` | `QUARANTINED` | Staged; ERROR `UNKNOWN_IMDG_CLASS` |
@@ -167,6 +169,7 @@ Permitted combinations:
 | 16 | `16-unsupported-version` | SMDG 1.5 / 2.0 | Outdated or unsupported version | `REJECTED` | `FAILED` | 0 rows; ERROR `UNSUPPORTED_BAPLIE_VERSION` |
 | 17 | `17-wrong-message-type` | EDIFACT COPRAR | Valid EDIFACT but wrong type | `REJECTED` | `FAILED` | 0 rows; ERROR `WRONG_MESSAGE_TYPE` |
 | 18 | `18-corrupted-syntax` | Truncated EDI | Missing UNZ or broken delimiters | `REJECTED` | `FAILED` | 0 rows; ERROR `CORRUPTED_SYNTAX` |
+| 19 | `19-call-sign-mismatch` | SMDG 2.2.1 (D.95B) | Call sign (`3FAB9`, qualifier `103`) differs from registered `vessels.call_sign` per CT-12 v1.2 | `PARSED` | `PARSED` | Loaded; WARNING `CALL_SIGN_MISMATCH` (`CT-12 v1.2`) |
 
 ### 7.3 Performance scope (DEC-17)
 Per DEC-17 and CT-12 v1.0, BAPLIE parsing performance targets across size classes (NFR-PERF-2) have been explicitly removed from the MVP by Leads Council decision (2026-10-27). QA does not execute automated performance benchmark gates against BAPLIE size tiers.
